@@ -1,0 +1,52 @@
+{
+  "name": "@civiclens/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./supabase-browser": {
+      "types": "./dist/supabase/browser.d.ts",
+      "import": "./dist/supabase/browser.js",
+      "default": "./dist/supabase/browser.js"
+    },
+    "./supabase-server": {
+      "types": "./dist/supabase/server.d.ts",
+      "import": "./dist/supabase/server.js",
+      "default": "./dist/supabase/server.js"
+    },
+    "./supabase-native": {
+      "types": "./dist/supabase/native.d.ts",
+      "import": "./dist/supabase/native.js",
+      "default": "./dist/supabase/native.js"
+    },
+    "./ai": {
+      "types": "./dist/ai/index.d.ts",
+      "import": "./dist/ai/index.js",
+      "default": "./dist/ai/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src",
+    "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\""
+  },
+  "dependencies": {
+    "@civiclens/types": "workspace:*",
+    "@civiclens/validation": "workspace:*",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "eslint": "^9.39.5",
+    "typescript": "^5.9.3"
+  }
+}

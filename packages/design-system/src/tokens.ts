@@ -1,0 +1,56 @@
+export const designTokens = {
+  brand: {
+    name: 'CivicLens',
+    primary: '#1d4ed8',
+    primaryHover: '#1e40af',
+    primaryForeground: '#ffffff',
+  },
+  semantic: {
+    urgent: '#dc2626',
+    urgentSoft: '#fee2e2',
+    urgentText: '#991b1b',
+    warning: '#d97706',
+    warningSoft: '#fef3c7',
+    warningText: '#92400e',
+    resolved: '#16a34a',
+    resolvedSoft: '#dcfce7',
+    resolvedText: '#166534',
+    info: '#0284c7',
+    infoSoft: '#e0f2fe',
+    infoText: '#075985',
+  },
+  citizenTheme: {
+    bg: '#f8fafc',
+    surface: '#ffffff',
+    surfaceMuted: '#f1f5f9',
+    border: '#cbd5e1',
+    text: '#0f172a',
+    textMuted: '#475569',
+  },
+  commandTheme: {
+    bg: '#0b1220',
+    surface: '#111a2e',
+    surfaceElevated: '#18233a',
+    border: '#253451',
+    text: '#f1f5f9',
+    textMuted: '#94a3b8',
+  },
+  spacing: {
+    xs: '0.25rem',
+    sm: '0.5rem',
+    md: '1rem',
+    lg: '1.5rem',
+    xl: '2rem',
+    '2xl': '3rem',
+  },
+  radii: {
+    sm: '0.375rem',
+    md: '0.5rem',
+    lg: '0.75rem',
+  },
+  typography: {
+    fontSans:
+      'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+    fontMono: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace',
+  },
+} as const;
