@@ -6,6 +6,7 @@ import { ErrorBanner, InfoCard, ScreenShell } from '../../src/components/ScreenS
 import { parseAuthCallbackUrl } from '../../src/lib/oauth-parser';
 import { getAndroidSupabaseClient } from '../../src/lib/supabase';
 import { useAuth } from '../../src/context/AuthContext';
+import { swissPalette } from '../../src/theme/swiss';
 
 export default function AndroidAuthCallbackScreen() {
   const router = useRouter();
@@ -67,12 +68,20 @@ export default function AndroidAuthCallbackScreen() {
   }, [refreshProfile, router, url]);
 
   return (
-    <ScreenShell title="Completing Sign-In" subtitle="Verifying Supabase deep-link callback">
+    <ScreenShell
+      sectionCode="AUTH // CB"
+      title="Completing Sign-In"
+      subtitle="Verifying Supabase deep-link callback"
+    >
       {error ? (
         <ErrorBanner message={error} />
       ) : (
-        <InfoCard title="Authenticating..." description="Exchanging session credentials securely.">
-          <ActivityIndicator size="small" color="#1D4ED8" />
+        <InfoCard
+          numberTag="SESSION EXCHANGE"
+          title="Authenticating"
+          description="Exchanging session credentials securely."
+        >
+          <ActivityIndicator size="small" color={swissPalette.red} />
         </InfoCard>
       )}
     </ScreenShell>

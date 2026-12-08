@@ -3,27 +3,26 @@ import { useRouter } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Notification } from '@civiclens/types';
 import { ErrorBanner, InfoCard, ScreenShell } from '../src/components/ScreenShell';
-import { useAuth } from '../src/context/AuthContext';
 import { getAndroidApiClient } from '../src/lib/api';
-import { getAndroidSupabaseClient } from '../src/lib/supabase';
+import { swissGeometry, swissPalette, swissStyles } from '../src/theme/swiss';
 
 export default function NotificationsScreen() {
   const router = useRouter();
-  const { user } = useAuth();
   const [items, setItems] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const loadNotifications = useCallback(async () => {
+    setLoading(true);
+    setError(null);
     try {
       const api = getAndroidApiClient();
-      const feed = await api.listNotifications({ page: 1, pageSize: 25 });
-      setItems(feed.items);
-      setUnreadCount(feed.unreadCount);
-      setError(null);
+      const res = await api.listNotifications({ page: 1, pageSize: 30 });
+      setItems(res.items);
+      setUnreadCount(res.unreadCount);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to fetch notifications.');
+      setError(err instanceof Error ? err.message : 'Failed to load notifications.');
     } finally {
       setLoading(false);
     }
@@ -33,74 +32,53 @@ export default function NotificationsScreen() {
     void loadNotifications();
   }, [loadNotifications]);
 
-  useEffect(() => {
-    if (!user?.id) return;
-    const supabase = getAndroidSupabaseClient();
-    const channel = supabase
-      .channel(`android-notifications:${user.id}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'notifications',
-          filter: `recipient_id=eq.${user.id}`,
-        },
-        () => void loadNotifications(),
-      )
-      .subscribe();
-
-    return () => {
-      void supabase.removeChannel(channel);
-    };
-  }, [loadNotifications, user?.id]);
-
-  const handleMarkRead = async (notificationId: string) => {
+  const handleMarkRead = async (id: string) => {
     try {
       const api = getAndroidApiClient();
-      await api.markNotificationRead(notificationId);
-      setItems((prev) => prev.map((n) => (n.id === notificationId ? { ...n, isRead: true } : n)));
-      setUnreadCount((c) => Math.max(0, c - 1));
+      await api.markNotificationRead(id);
+      await loadNotifications();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update notification.');
+      setError(err instanceof Error ? err.message : 'Failed to mark notification read.');
     }
   };
 
-  const handleMarkAllRead = async () => {
+  const handleMarkAll = async () => {
     try {
       const api = getAndroidApiClient();
       await api.markAllNotificationsRead();
-      setItems((prev) => prev.map((n) => ({ ...n, isRead: true })));
-      setUnreadCount(0);
+      await loadNotifications();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to mark notifications read.');
+      setError(err instanceof Error ? err.message : 'Failed to mark all read.');
     }
   };
 
   return (
     <ScreenShell
+      sectionCode="ALERTS // FEED"
       title="Notifications"
-      subtitle={`${unreadCount} unread alert(s) • Live Realtime inbox`}
+      subtitle={`${unreadCount} UNREAD UPDATES`}
     >
       <View style={styles.topActions}>
-        <Pressable onPress={() => router.back()} style={styles.secondaryBtn}>
-          <Text style={styles.secondaryBtnText}>← Back</Text>
+        <Pressable onPress={() => router.back()} style={swissStyles.secondaryButton}>
+          <Text style={swissStyles.secondaryButtonText}>← Back</Text>
         </Pressable>
         <Pressable
-          onPress={() => void handleMarkAllRead()}
+          onPress={() => void handleMarkAll()}
           disabled={unreadCount === 0}
-          style={[styles.secondaryBtn, unreadCount === 0 && styles.disabled]}
+          style={[swissStyles.primaryButton, unreadCount === 0 && swissStyles.buttonDisabled]}
         >
-          <Text style={styles.secondaryBtnText}>Mark All Read</Text>
+          <Text style={swissStyles.primaryButtonText}>Mark All Read</Text>
         </Pressable>
       </View>
 
       {error ? <ErrorBanner message={error} /> : null}
 
       {loading ? (
-        <ActivityIndicator size="large" color="#1D4ED8" />
+        <ActivityIndicator size="large" color={swissPalette.red} />
       ) : items.length === 0 ? (
         <InfoCard
+          numberTag="00 // EMPTY"
+          muted
           title="No Notifications Yet"
           description="Submissions, assignments, and status changes will appear here automatically."
         />
@@ -115,12 +93,12 @@ export default function NotificationsScreen() {
                 <View style={styles.links}>
                   {n.complaintId ? (
                     <Pressable onPress={() => router.push(`/complaints/${n.complaintId}`)}>
-                      <Text style={styles.linkText}>Open →</Text>
+                      <Text style={swissStyles.linkSmall}>Open →</Text>
                     </Pressable>
                   ) : null}
                   {!n.isRead ? (
                     <Pressable onPress={() => void handleMarkRead(n.id)}>
-                      <Text style={styles.linkText}>Mark read</Text>
+                      <Text style={swissStyles.linkSmall}>Mark read</Text>
                     </Pressable>
                   ) : null}
                 </View>
@@ -135,35 +113,36 @@ export default function NotificationsScreen() {
 
 const styles = StyleSheet.create({
   topActions: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
-  secondaryBtn: {
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    backgroundColor: '#FFFFFF',
-  },
-  disabled: { opacity: 0.45 },
-  secondaryBtnText: { fontSize: 13, fontWeight: '600', color: '#0F172A' },
   list: { gap: 10, paddingBottom: 24 },
   card: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 10,
-    padding: 12,
-    gap: 4,
+    backgroundColor: swissPalette.white,
+    borderWidth: swissGeometry.borderStandard,
+    borderColor: swissPalette.black,
+    borderRadius: 0,
+    padding: 14,
+    gap: 6,
   },
-  cardUnread: { borderColor: '#1D4ED8', backgroundColor: '#EFF6FF' },
-  title: { fontSize: 14, fontWeight: '700', color: '#0F172A' },
-  body: { fontSize: 13, color: '#334155' },
+  cardUnread: {
+    borderLeftWidth: 8,
+    borderLeftColor: swissPalette.red,
+    backgroundColor: swissPalette.muted,
+  },
+  title: {
+    fontSize: 13,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+    color: swissPalette.black,
+  },
+  body: { fontSize: 13, color: swissPalette.black, opacity: 0.85 },
   footer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginTop: 6,
+    borderTopWidth: 1,
+    borderTopColor: swissPalette.black,
+    paddingTop: 6,
   },
-  date: { fontSize: 11, color: '#64748B' },
+  date: { fontSize: 10, fontWeight: '700', color: swissPalette.black, opacity: 0.7 },
   links: { flexDirection: 'row', gap: 14 },
-  linkText: { fontSize: 12, fontWeight: '600', color: '#1D4ED8' },
 });

@@ -10,6 +10,7 @@ import {
 } from '../../src/components/ScreenShell';
 import { useAuth } from '../../src/context/AuthContext';
 import { getAndroidSupabaseClient } from '../../src/lib/supabase';
+import { swissPalette, swissStyles } from '../../src/theme/swiss';
 
 export default function RegisterScreen() {
   const router = useRouter();
@@ -105,31 +106,32 @@ export default function RegisterScreen() {
 
   return (
     <ScreenShell
+      sectionCode="AUTH // 02"
       title="Create Citizen Account"
       subtitle="All new accounts default to the citizen role server-side"
     >
       {errorMessage ? <ErrorBanner message={errorMessage} /> : null}
       {notice ? <SuccessBanner message={notice} /> : null}
       {pendingEmail ? (
-        <Pressable style={styles.outlineButton} onPress={() => void handleResend()}>
-          <Text style={styles.outlineButtonText}>Resend Verification Email</Text>
+        <Pressable style={swissStyles.secondaryButton} onPress={() => void handleResend()}>
+          <Text style={swissStyles.secondaryButtonText}>Resend Verification Email</Text>
         </Pressable>
       ) : null}
 
-      <InfoCard title="Citizen Details">
-        <View style={styles.field}>
-          <Text style={styles.label}>Full Name</Text>
+      <InfoCard numberTag="01 // CITIZEN INTAKE" title="Citizen Details">
+        <View style={swissStyles.field}>
+          <Text style={swissStyles.label}>Full Name</Text>
           <TextInput
-            style={styles.input}
+            style={swissStyles.input}
             placeholder="Aarav Sharma"
             value={fullName}
             onChangeText={setFullName}
           />
         </View>
-        <View style={styles.field}>
-          <Text style={styles.label}>Email</Text>
+        <View style={swissStyles.field}>
+          <Text style={swissStyles.label}>Email</Text>
           <TextInput
-            style={styles.input}
+            style={swissStyles.input}
             autoCapitalize="none"
             keyboardType="email-address"
             placeholder="citizen@example.org"
@@ -137,58 +139,65 @@ export default function RegisterScreen() {
             onChangeText={setEmail}
           />
         </View>
-        <View style={styles.field}>
-          <Text style={styles.label}>Phone (optional)</Text>
+        <View style={swissStyles.field}>
+          <Text style={swissStyles.label}>Phone (optional)</Text>
           <TextInput
-            style={styles.input}
+            style={swissStyles.input}
             keyboardType="phone-pad"
             placeholder="+91 98765 43210"
             value={phone}
             onChangeText={setPhone}
           />
         </View>
-        <View style={styles.field}>
-          <Text style={styles.label}>Password</Text>
+        <View style={swissStyles.field}>
+          <Text style={swissStyles.label}>Password</Text>
           <TextInput
-            style={styles.input}
+            style={swissStyles.input}
             secureTextEntry={!showPassword}
             placeholder="8+ chars, upper/lower/number/symbol"
             value={password}
             onChangeText={setPassword}
           />
         </View>
-        <View style={styles.field}>
-          <Text style={styles.label}>Confirm Password</Text>
+        <View style={swissStyles.field}>
+          <Text style={swissStyles.label}>Confirm Password</Text>
           <TextInput
-            style={styles.input}
+            style={swissStyles.input}
             secureTextEntry={!showPassword}
             placeholder="Re-enter password"
             value={confirmPassword}
             onChangeText={setConfirmPassword}
           />
-          <Pressable onPress={() => setShowPassword((prev) => !prev)}>
-            <Text style={styles.linkSmall}>
+          <Pressable onPress={() => setShowPassword((prev) => !prev)} hitSlop={8}>
+            <Text style={swissStyles.linkSmall}>
               {showPassword ? 'Hide passwords' : 'Show passwords'}
             </Text>
           </Pressable>
         </View>
 
         <View style={styles.switchRow}>
-          <Switch value={acceptTerms} onValueChange={setAcceptTerms} />
+          <Switch
+            value={acceptTerms}
+            onValueChange={setAcceptTerms}
+            trackColor={{ false: swissPalette.muted, true: swissPalette.red }}
+            thumbColor={swissPalette.black}
+          />
           <Text style={styles.termsText}>
             I accept the CivicLens Terms of Service and Privacy Policy.
           </Text>
         </View>
 
         <Pressable
-          style={[styles.button, submitting && styles.buttonDisabled]}
+          style={[swissStyles.primaryButton, submitting && swissStyles.buttonDisabled]}
           onPress={() => void handleRegister()}
           disabled={submitting}
         >
-          <Text style={styles.buttonText}>{submitting ? 'Registering...' : 'Create Account'}</Text>
+          <Text style={swissStyles.primaryButtonText}>
+            {submitting ? 'Registering...' : 'Create Account →'}
+          </Text>
         </Pressable>
-        <Link href="/(auth)/login" style={styles.link}>
-          Already have an account? Sign In
+        <Link href="/(auth)/login" style={swissStyles.link}>
+          Already registered? Sign In
         </Link>
       </InfoCard>
     </ScreenShell>
@@ -196,46 +205,20 @@ export default function RegisterScreen() {
 }
 
 const styles = StyleSheet.create({
-  field: { gap: 6 },
-  label: { fontSize: 13, fontWeight: '600', color: '#0F172A' },
-  input: {
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 15,
-    backgroundColor: '#FFFFFF',
-  },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    marginTop: 4,
+    marginTop: 6,
+    borderWidth: 2,
+    borderColor: swissPalette.black,
+    backgroundColor: swissPalette.muted,
+    padding: 10,
   },
   termsText: {
     flex: 1,
     fontSize: 12,
-    color: '#334155',
+    fontWeight: '600',
+    color: swissPalette.black,
   },
-  button: {
-    marginTop: 8,
-    backgroundColor: '#1D4ED8',
-    borderRadius: 8,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  outlineButton: {
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 8,
-    paddingVertical: 10,
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-  },
-  outlineButtonText: { color: '#0F172A', fontWeight: '600' },
-  buttonDisabled: { opacity: 0.6 },
-  buttonText: { color: '#FFFFFF', fontWeight: '600', fontSize: 15 },
-  link: { marginTop: 8, color: '#1D4ED8', fontWeight: '600', textAlign: 'center' },
-  linkSmall: { color: '#1D4ED8', fontWeight: '600', fontSize: 13 },
 });

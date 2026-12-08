@@ -12,6 +12,7 @@ import { useAuth } from '../../src/context/AuthContext';
 import { getAndroidApiClient } from '../../src/lib/api';
 import { performAndroidGoogleOAuth } from '../../src/lib/oauth';
 import { getAndroidSupabaseClient } from '../../src/lib/supabase';
+import { swissPalette, swissStyles } from '../../src/theme/swiss';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -123,67 +124,78 @@ export default function LoginScreen() {
   };
 
   return (
-    <ScreenShell title="Sign In" subtitle="Supabase Auth backed by SecureStore encrypted storage">
+    <ScreenShell
+      sectionCode="AUTH // 01"
+      title="Sign In"
+      subtitle="Supabase Auth backed by SecureStore encrypted storage"
+    >
       {authNotice ? <ErrorBanner message={authNotice} /> : null}
       {errorMessage ? <ErrorBanner message={errorMessage} /> : null}
       {statusMessage ? <SuccessBanner message={statusMessage} /> : null}
 
       {unverifiedEmail ? (
-        <Pressable style={styles.outlineButton} onPress={() => void handleResendVerification()}>
-          <Text style={styles.outlineButtonText}>Resend Verification Email</Text>
+        <Pressable
+          style={swissStyles.secondaryButton}
+          onPress={() => void handleResendVerification()}
+        >
+          <Text style={swissStyles.secondaryButtonText}>Resend Verification Email</Text>
         </Pressable>
       ) : null}
 
-      <InfoCard title="Account Credentials">
-        <View style={styles.field}>
-          <Text style={styles.label}>Email</Text>
+      <InfoCard numberTag="01 // CREDENTIALS" title="Account Credentials">
+        <View style={swissStyles.field}>
+          <Text style={swissStyles.label}>Email</Text>
           <TextInput
-            style={styles.input}
+            style={swissStyles.input}
             autoCapitalize="none"
             keyboardType="email-address"
             placeholder="citizen@example.org"
+            placeholderTextColor={swissPalette.black}
             value={email}
             onChangeText={setEmail}
           />
         </View>
-        <View style={styles.field}>
-          <Text style={styles.label}>Password</Text>
+        <View style={swissStyles.field}>
+          <Text style={swissStyles.label}>Password</Text>
           <TextInput
-            style={styles.input}
+            style={swissStyles.input}
             secureTextEntry={!showPassword}
             placeholder="Enter your password"
+            placeholderTextColor={swissPalette.black}
             value={password}
             onChangeText={setPassword}
           />
           <View style={styles.rowBetween}>
-            <Pressable onPress={() => setShowPassword((prev) => !prev)}>
-              <Text style={styles.linkSmall}>
+            <Pressable onPress={() => setShowPassword((prev) => !prev)} hitSlop={8}>
+              <Text style={swissStyles.linkSmall}>
                 {showPassword ? 'Hide password' : 'Show password'}
               </Text>
             </Pressable>
-            <Link href="/(auth)/forgot-password" style={styles.linkSmall}>
+            <Link href="/(auth)/forgot-password" style={swissStyles.linkSmall}>
               Forgot password?
             </Link>
           </View>
         </View>
         <Pressable
-          style={[styles.button, submitting && styles.buttonDisabled]}
+          style={[swissStyles.primaryButton, submitting && swissStyles.buttonDisabled]}
           onPress={() => void handleSignIn()}
           disabled={submitting || googleSubmitting}
         >
-          <Text style={styles.buttonText}>{submitting ? 'Signing In...' : 'Sign In'}</Text>
+          <Text style={swissStyles.primaryButtonText}>
+            {submitting ? 'Signing In...' : 'Sign In →'}
+          </Text>
         </Pressable>
         <Pressable
-          style={[styles.outlineButton, googleSubmitting && styles.buttonDisabled]}
+          style={[swissStyles.secondaryButton, googleSubmitting && swissStyles.buttonDisabled]}
           onPress={() => void handleGoogleSignIn()}
           disabled={submitting || googleSubmitting}
         >
-          <Text style={styles.outlineButtonText}>
+          <Text style={swissStyles.secondaryButtonText}>
             {googleSubmitting ? 'Connecting Google...' : 'Continue with Google'}
           </Text>
         </Pressable>
-        <Link href="/(auth)/register" style={styles.link}>
-          Need an account? Create citizen account
+        <Link href="/(auth)/register" style={swissStyles.link}>
+          Create citizen account →
         </Link>
       </InfoCard>
     </ScreenShell>
@@ -191,40 +203,9 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  field: { gap: 6 },
-  label: { fontSize: 13, fontWeight: '600', color: '#0F172A' },
-  input: {
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 15,
-    backgroundColor: '#FFFFFF',
-  },
   rowBetween: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 4,
+    marginTop: 6,
   },
-  button: {
-    marginTop: 8,
-    backgroundColor: '#1D4ED8',
-    borderRadius: 8,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  outlineButton: {
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 8,
-    paddingVertical: 12,
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-  },
-  outlineButtonText: { color: '#0F172A', fontWeight: '600', fontSize: 15 },
-  buttonDisabled: { opacity: 0.6 },
-  buttonText: { color: '#FFFFFF', fontWeight: '600', fontSize: 15 },
-  link: { marginTop: 8, color: '#1D4ED8', fontWeight: '600', textAlign: 'center' },
-  linkSmall: { color: '#1D4ED8', fontWeight: '600', fontSize: 13 },
 });

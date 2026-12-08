@@ -1,4 +1,6 @@
-import * as React from 'react';
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
 import { cn } from '../utils/cn.js';
 
 export interface DropdownItem {
@@ -6,62 +8,61 @@ export interface DropdownItem {
   label: string;
   onSelect: () => void;
   disabled?: boolean;
-  destructive?: boolean;
+  danger?: boolean;
 }
 
 export interface DropdownProps {
   triggerLabel: string;
-  items: readonly DropdownItem[];
+  items: DropdownItem[];
   align?: 'left' | 'right';
-  className?: string;
 }
 
-export function Dropdown({ triggerLabel, items, align = 'right', className }: DropdownProps) {
-  const [open, setOpen] = React.useState(false);
-  const menuId = React.useId();
-  const containerRef = React.useRef<HTMLDivElement>(null);
+export function Dropdown({ triggerLabel, items, align = 'left' }: DropdownProps) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (!open) return;
-    const handleOutsideClick = (event: MouseEvent) => {
+    const handleOutside = (event: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setOpen(false);
       }
     };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setOpen(false);
-      }
+    const handleEsc = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
     };
-    document.addEventListener('mousedown', handleOutsideClick);
-    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleEsc);
     return () => {
-      document.removeEventListener('mousedown', handleOutsideClick);
-      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleEsc);
     };
   }, [open]);
 
   return (
-    <div ref={containerRef} className={cn('relative inline-block', className)}>
+    <div ref={containerRef} className="group relative inline-block text-left">
       <button
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-controls={menuId}
+        data-state={open ? 'open' : 'closed'}
         onClick={() => setOpen((prev) => !prev)}
-        className="cl-focusable inline-flex h-9 items-center gap-2 rounded-md border border-[var(--cl-border)] bg-[var(--cl-surface)] px-3 text-sm font-medium text-[var(--cl-text)] hover:bg-[var(--cl-surface-muted)]"
+        className="cl-focusable cl-mechanical inline-flex min-h-11 cursor-pointer items-center gap-3 rounded-none border-2 border-[#000000] bg-[#FFFFFF] px-4 py-2 text-xs font-bold tracking-[0.14em] text-[#000000] uppercase hover:bg-[#000000] hover:text-[#FFFFFF]"
       >
         <span>{triggerLabel}</span>
-        <span aria-hidden="true" className="text-xs text-[var(--cl-text-muted)]">
-          ▾
+        <span
+          aria-hidden="true"
+          className="cl-rotate-plus font-mono text-sm leading-none font-black"
+        >
+          +
         </span>
       </button>
+
       {open ? (
         <div
-          id={menuId}
           role="menu"
           className={cn(
-            'absolute z-40 mt-1.5 min-w-44 rounded-md border border-[var(--cl-border)] bg-[var(--cl-surface)] py-1 shadow-lg',
+            'absolute z-40 mt-1 min-w-56 rounded-none border-2 border-[#000000] bg-[#FFFFFF] py-0',
             align === 'right' ? 'right-0' : 'left-0',
           )}
         >
@@ -76,11 +77,15 @@ export function Dropdown({ triggerLabel, items, align = 'right', className }: Dr
                 item.onSelect();
               }}
               className={cn(
-                'cl-focusable flex w-full items-center px-3 py-2 text-left text-sm transition-colors hover:bg-[var(--cl-surface-muted)] disabled:cursor-not-allowed disabled:opacity-50',
-                item.destructive ? 'text-[var(--cl-urgent)]' : 'text-[var(--cl-text)]',
+                'cl-mechanical flex min-h-11 w-full cursor-pointer items-center justify-between border-b border-[#000000] px-4 py-2 text-left text-xs font-bold tracking-[0.1em] uppercase last:border-b-0',
+                'disabled:cursor-not-allowed disabled:opacity-45',
+                item.danger
+                  ? 'bg-[#FFFFFF] text-[#000000] hover:bg-[#FF3000] hover:text-[#000000]'
+                  : 'bg-[#FFFFFF] text-[#000000] hover:bg-[#000000] hover:text-[#FFFFFF]',
               )}
             >
-              {item.label}
+              <span>{item.label}</span>
+              <span aria-hidden="true">→</span>
             </button>
           ))}
         </div>

@@ -3,15 +3,19 @@ import { StatusBar } from 'expo-status-bar';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from '../src/context/AuthContext';
+import { swissGeometry, swissPalette, swissStyles } from '../src/theme/swiss';
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   return (
     <View style={styles.errorContainer}>
-      <Text style={styles.errorHeading}>CivicLens Mobile Error</Text>
-      <Text style={styles.errorMessage}>{error.message}</Text>
-      <Pressable onPress={retry} style={styles.retryButton}>
-        <Text style={styles.retryText}>Reload Screen</Text>
-      </Pressable>
+      <View style={styles.errorBox}>
+        <Text style={styles.errorStamp}>CRITICAL // EXCEPTION</Text>
+        <Text style={styles.errorHeading}>CivicLens Mobile Error</Text>
+        <Text style={styles.errorMessage}>{error.message}</Text>
+        <Pressable onPress={retry} style={swissStyles.primaryButton}>
+          <Text style={swissStyles.primaryButtonText}>Reload Screen</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -39,28 +43,38 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
-    backgroundColor: '#F8FAFC',
+    padding: 20,
+    backgroundColor: swissPalette.white,
+  },
+  errorBox: {
+    width: '100%',
+    borderWidth: swissGeometry.borderHeavy,
+    borderColor: swissPalette.black,
+    backgroundColor: swissPalette.muted,
+    padding: 20,
     gap: 12,
   },
+  errorStamp: {
+    alignSelf: 'flex-start',
+    backgroundColor: swissPalette.red,
+    borderWidth: swissGeometry.borderStandard,
+    borderColor: swissPalette.black,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 1.5,
+    color: swissPalette.black,
+  },
   errorHeading: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#991B1B',
+    fontSize: 20,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+    color: swissPalette.black,
   },
   errorMessage: {
-    fontSize: 14,
-    color: '#475569',
-    textAlign: 'center',
-  },
-  retryButton: {
-    backgroundColor: '#1D4ED8',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 8,
-  },
-  retryText: {
-    color: '#FFFFFF',
-    fontWeight: '600',
+    fontSize: 13,
+    lineHeight: 19,
+    color: swissPalette.black,
   },
 });

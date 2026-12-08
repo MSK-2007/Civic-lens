@@ -15,6 +15,7 @@ import {
   normalizeAttachmentMimeType,
   uploadAndroidComplaintAttachment,
 } from '../../src/lib/attachments';
+import { swissGeometry, swissPalette, swissStyles } from '../../src/theme/swiss';
 
 export default function ComplaintDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -144,7 +145,7 @@ export default function ComplaintDetailScreen() {
       {successMsg ? <SuccessBanner message={successMsg} /> : null}
 
       {loading ? (
-        <ActivityIndicator size="large" color="#1D4ED8" />
+        <ActivityIndicator size="large" color={swissPalette.red} />
       ) : !detail ? (
         <ErrorBanner message="Complaint record unavailable." />
       ) : (
@@ -285,59 +286,50 @@ export default function ComplaintDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  backBtn: { alignSelf: 'flex-start', paddingVertical: 4 },
-  backText: { fontSize: 14, color: '#1D4ED8', fontWeight: '600' },
-  metaLine: { fontSize: 12, color: '#475569' },
-  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: {
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 14,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    backgroundColor: '#F8FAFC',
+  backBtn: {
+    ...swissStyles.secondaryButton,
+    alignSelf: 'flex-start',
   },
-  chipActive: { backgroundColor: '#1D4ED8', borderColor: '#1D4ED8' },
-  chipText: { fontSize: 12, color: '#0F172A' },
-  chipTextActive: { color: '#FFFFFF', fontWeight: '600' },
-  input: {
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    fontSize: 13,
-    backgroundColor: '#FFFFFF',
-  },
-  primaryButton: {
-    backgroundColor: '#1D4ED8',
-    borderRadius: 8,
-    paddingVertical: 10,
-    alignItems: 'center',
-  },
-  primaryButtonText: { color: '#FFFFFF', fontWeight: '600', fontSize: 13 },
-  secondaryButton: {
-    borderWidth: 1,
-    borderColor: '#1D4ED8',
-    borderRadius: 8,
-    paddingVertical: 10,
-    alignItems: 'center',
-    marginTop: 4,
-  },
-  secondaryButtonText: { color: '#1D4ED8', fontWeight: '600', fontSize: 13 },
+  backText: swissStyles.secondaryButtonText,
+  metaLine: { fontSize: 12, fontWeight: '600', color: swissPalette.black },
+  chipWrap: swissStyles.chipWrap,
+  chip: swissStyles.chip,
+  chipActive: swissStyles.chipActive,
+  chipText: swissStyles.chipText,
+  chipTextActive: swissStyles.chipTextActive,
+  input: swissStyles.input,
+  primaryButton: swissStyles.primaryButton,
+  primaryButtonText: swissStyles.primaryButtonText,
+  secondaryButton: swissStyles.secondaryButton,
+  secondaryButtonText: swissStyles.secondaryButtonText,
   attItem: {
-    backgroundColor: '#F1F5F9',
-    borderRadius: 8,
-    padding: 10,
+    backgroundColor: swissPalette.muted,
+    borderWidth: swissGeometry.borderStandard,
+    borderColor: swissPalette.black,
+    borderRadius: 0,
+    padding: 12,
     gap: 2,
   },
-  attLink: { color: '#1D4ED8', fontWeight: '600', fontSize: 13 },
+  attLink: {
+    color: swissPalette.black,
+    fontWeight: '900',
+    fontSize: 12,
+    textDecorationLine: 'underline',
+    textTransform: 'uppercase',
+  },
   timelineItem: {
-    borderLeftWidth: 2,
-    borderLeftColor: '#1D4ED8',
-    paddingLeft: 10,
-    paddingVertical: 4,
+    borderLeftWidth: 4,
+    borderLeftColor: swissPalette.red,
+    backgroundColor: swissPalette.muted,
+    paddingLeft: 12,
+    paddingVertical: 8,
+    paddingRight: 8,
     gap: 2,
   },
-  timelineTitle: { fontSize: 13, fontWeight: '700', color: '#0F172A' },
+  timelineTitle: {
+    fontSize: 12,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+    color: swissPalette.black,
+  },
 });

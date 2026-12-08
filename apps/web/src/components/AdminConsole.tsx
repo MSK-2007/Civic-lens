@@ -205,7 +205,7 @@ export function AdminUsersList() {
                     <TableCell>
                       <Link
                         href={`/admin/users/${user.id}`}
-                        className="font-medium text-[var(--cl-primary)] hover:underline"
+                        className="cl-focusable font-mono text-xs font-black text-[#000000] uppercase underline decoration-2 underline-offset-4 hover:bg-[#FF3000]"
                       >
                         Inspect →
                       </Link>
@@ -418,7 +418,7 @@ export function AdminUserDetail({
       {actionMessage ? (
         <div
           role="status"
-          className="rounded-md border border-[var(--cl-resolved)] bg-[var(--cl-resolved-bg)] p-3 text-sm text-[var(--cl-resolved-fg)]"
+          className="border-2 border-[#000000] border-l-8 border-l-[#000000] bg-[#F2F2F2] p-3.5 text-sm font-bold text-[#000000]"
         >
           {actionMessage}
         </div>
@@ -784,16 +784,16 @@ export function AdminDepartmentsView() {
                 {officers.map((officer) => (
                   <li
                     key={officer.assignmentId}
-                    className="flex items-center justify-between rounded border border-[var(--cl-border)] px-3 py-2 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-2 border-2 border-[#000000] bg-[#F2F2F2] px-3 py-2.5 text-xs"
                   >
                     <span>
                       <strong>{officer.fullName}</strong> ({officer.email})
                     </span>
                     <Link
                       href={`/admin/users/${officer.userId}`}
-                      className="font-semibold text-[var(--cl-primary)] hover:underline"
+                      className="cl-focusable font-mono text-xs font-black text-[#000000] uppercase underline decoration-2 underline-offset-4 hover:bg-[#FF3000]"
                     >
-                      Manage
+                      Manage →
                     </Link>
                   </li>
                 ))}
@@ -866,7 +866,10 @@ export function AdminOfficersView() {
           <CardTitle>Department Officer Roster</CardTitle>
           <CardDescription>
             To promote a citizen or reassign departments, open any user from{' '}
-            <Link href="/admin/users" className="text-[var(--cl-primary)] underline">
+            <Link
+              href="/admin/users"
+              className="cl-focusable font-bold text-[#000000] underline decoration-2 underline-offset-4 hover:bg-[#FF3000]"
+            >
               User Management
             </Link>
             .
@@ -907,7 +910,7 @@ export function AdminOfficersView() {
                     <TableCell>
                       <Link
                         href={`/admin/users/${user.id}`}
-                        className="font-semibold text-[var(--cl-primary)] hover:underline"
+                        className="cl-focusable font-mono text-xs font-black text-[#000000] uppercase underline decoration-2 underline-offset-4 hover:bg-[#FF3000]"
                       >
                         Manage →
                       </Link>

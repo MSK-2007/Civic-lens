@@ -14,6 +14,7 @@ import {
   SuccessBanner,
 } from '../../src/components/ScreenShell';
 import { getAndroidApiClient } from '../../src/lib/api';
+import { swissGeometry, swissPalette, swissStyles } from '../../src/theme/swiss';
 import {
   normalizeAttachmentMimeType,
   uploadAndroidComplaintAttachment,
@@ -280,7 +281,7 @@ export default function SubmitComplaintScreen() {
           style={styles.secondaryButton}
         >
           {locating ? (
-            <ActivityIndicator size="small" color="#1D4ED8" />
+            <ActivityIndicator size="small" color={swissPalette.red} />
           ) : (
             <Text style={styles.secondaryButtonText}>Capture Current GPS Location</Text>
           )}
@@ -354,33 +355,14 @@ export default function SubmitComplaintScreen() {
 }
 
 const styles = StyleSheet.create({
-  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 16,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    backgroundColor: '#F8FAFC',
-  },
-  chipActive: {
-    backgroundColor: '#1D4ED8',
-    borderColor: '#1D4ED8',
-  },
-  chipText: { fontSize: 12, color: '#0F172A', fontWeight: '500' },
-  chipTextActive: { color: '#FFFFFF' },
-  label: { fontSize: 12, fontWeight: '600', color: '#334155', marginTop: 6 },
-  input: {
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 14,
-    color: '#0F172A',
-    backgroundColor: '#FFFFFF',
-  },
-  textarea: { minHeight: 90, textAlignVertical: 'top' },
+  chipWrap: swissStyles.chipWrap,
+  chip: swissStyles.chip,
+  chipActive: swissStyles.chipActive,
+  chipText: swissStyles.chipText,
+  chipTextActive: swissStyles.chipTextActive,
+  label: { ...swissStyles.label, marginTop: 6 },
+  input: swissStyles.input,
+  textarea: { minHeight: 96, textAlignVertical: 'top' },
   coordRow: { flexDirection: 'row', gap: 10 },
   coordCol: { flex: 1 },
   attachBtnRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -388,28 +370,25 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: '#F1F5F9',
-    padding: 8,
-    borderRadius: 6,
+    backgroundColor: swissPalette.muted,
+    borderWidth: swissGeometry.borderStandard,
+    borderColor: swissPalette.black,
+    padding: 10,
+    borderRadius: 0,
   },
-  attName: { flex: 1, fontSize: 12, color: '#0F172A', marginRight: 8 },
-  removeLink: { fontSize: 12, color: '#B91C1C', fontWeight: '600' },
-  secondaryButton: {
-    borderWidth: 1,
-    borderColor: '#1D4ED8',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    alignItems: 'center',
+  attName: { flex: 1, fontSize: 12, fontWeight: '700', color: swissPalette.black, marginRight: 8 },
+  removeLink: {
+    fontSize: 11,
+    color: swissPalette.black,
+    backgroundColor: swissPalette.red,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    fontWeight: '900',
+    textTransform: 'uppercase',
   },
-  secondaryButtonText: { color: '#1D4ED8', fontWeight: '600', fontSize: 13 },
-  primaryButton: {
-    backgroundColor: '#1D4ED8',
-    borderRadius: 10,
-    paddingVertical: 14,
-    alignItems: 'center',
-    marginBottom: 24,
-  },
-  disabledButton: { opacity: 0.6 },
-  primaryButtonText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  secondaryButton: swissStyles.secondaryButton,
+  secondaryButtonText: swissStyles.secondaryButtonText,
+  primaryButton: { ...swissStyles.primaryButton, marginBottom: 24 },
+  disabledButton: swissStyles.buttonDisabled,
+  primaryButtonText: swissStyles.primaryButtonText,
 });

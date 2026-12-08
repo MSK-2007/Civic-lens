@@ -18,10 +18,10 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
       subtitle="Role governance, suspension controls, department assignments, and audit trail"
       badgeLabel="Administrator"
     >
-      <div className="mb-4">
+      <div className="mb-6">
         <Link
           href="/admin/users"
-          className="text-sm font-medium text-[var(--cl-primary)] hover:underline"
+          className="cl-focusable cl-mechanical inline-flex min-h-11 items-center border-2 border-[#000000] bg-[#FFFFFF] px-4 py-2 text-xs font-bold tracking-[0.12em] text-[#000000] uppercase hover:bg-[#000000] hover:text-[#FFFFFF]"
         >
           ← Back to Users Directory
         </Link>

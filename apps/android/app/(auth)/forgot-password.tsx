@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'expo-router';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { forgotPasswordInputSchema } from '@civiclens/validation';
 import {
   ErrorBanner,
@@ -9,6 +9,7 @@ import {
   SuccessBanner,
 } from '../../src/components/ScreenShell';
 import { getAndroidSupabaseClient } from '../../src/lib/supabase';
+import { swissStyles } from '../../src/theme/swiss';
 
 export default function ForgotPasswordScreen() {
   const [email, setEmail] = useState('');
@@ -45,14 +46,18 @@ export default function ForgotPasswordScreen() {
   };
 
   return (
-    <ScreenShell title="Recover Password" subtitle="Send a Supabase password reset link">
+    <ScreenShell
+      sectionCode="AUTH // 03"
+      title="Recover Password"
+      subtitle="Send a Supabase password reset link"
+    >
       {errorMessage ? <ErrorBanner message={errorMessage} /> : null}
       {successMessage ? <SuccessBanner message={successMessage} /> : null}
-      <InfoCard title="Registered Email">
-        <View style={styles.field}>
-          <Text style={styles.label}>Email</Text>
+      <InfoCard numberTag="01 // DISPATCH" title="Registered Email">
+        <View style={swissStyles.field}>
+          <Text style={swissStyles.label}>Email</Text>
           <TextInput
-            style={styles.input}
+            style={swissStyles.input}
             autoCapitalize="none"
             keyboardType="email-address"
             placeholder="citizen@example.org"
@@ -61,40 +66,18 @@ export default function ForgotPasswordScreen() {
           />
         </View>
         <Pressable
-          style={[styles.button, submitting && styles.buttonDisabled]}
+          style={[swissStyles.primaryButton, submitting && swissStyles.buttonDisabled]}
           onPress={() => void handleRequestRecovery()}
           disabled={submitting}
         >
-          <Text style={styles.buttonText}>{submitting ? 'Sending...' : 'Send Recovery Link'}</Text>
+          <Text style={swissStyles.primaryButtonText}>
+            {submitting ? 'Sending...' : 'Send Recovery Link →'}
+          </Text>
         </Pressable>
-        <Link href="/(auth)/login" style={styles.link}>
-          Back to Sign In
+        <Link href="/(auth)/login" style={swissStyles.link}>
+          ← Back to Sign In
         </Link>
       </InfoCard>
     </ScreenShell>
   );
 }
-
-const styles = StyleSheet.create({
-  field: { gap: 6 },
-  label: { fontSize: 13, fontWeight: '600', color: '#0F172A' },
-  input: {
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 15,
-    backgroundColor: '#FFFFFF',
-  },
-  button: {
-    marginTop: 8,
-    backgroundColor: '#1D4ED8',
-    borderRadius: 8,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  buttonDisabled: { opacity: 0.6 },
-  buttonText: { color: '#FFFFFF', fontWeight: '600', fontSize: 15 },
-  link: { marginTop: 8, color: '#1D4ED8', fontWeight: '600', textAlign: 'center' },
-});

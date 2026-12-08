@@ -1,19 +1,28 @@
 import type { Metadata } from 'next';
+import { Inter } from 'next/font/google';
+import type { ReactNode } from 'react';
 import './globals.css';
 
+const inter = Inter({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800', '900'],
+  variable: '--font-inter',
+  display: 'swap',
+});
+
 export const metadata: Metadata = {
-  title: 'CivicLens | Smart Public Issue Prioritization & Management',
+  title: 'CivicLens — Civic Issue Resolution & Departmental Operations',
   description:
-    'Production foundation for CivicLens: unified civic complaint intake, department operations, and central command intelligence.',
+    'Citizen grievance reporting, municipal operations command, and verifiable civic SLA governance.',
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-theme="light">
-      <body className="antialiased">
+    <html lang="en" className={inter.variable}>
+      <body className="min-h-screen bg-[#FFFFFF] font-sans text-[#000000] antialiased">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-blue-700 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:border-2 focus:border-[#000000] focus:bg-[#FF3000] focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:tracking-[0.12em] focus:text-[#000000] focus:uppercase"
         >
           Skip to main content
         </a>

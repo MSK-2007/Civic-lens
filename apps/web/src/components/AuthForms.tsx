@@ -11,8 +11,10 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
+  Checkbox,
   ErrorState,
   Input,
+  LoadingState,
 } from '@civiclens/design-system';
 import {
   forgotPasswordInputSchema,
@@ -36,10 +38,25 @@ function PasswordVisibilityToggle({
     <button
       type="button"
       onClick={onToggle}
-      className="text-xs font-medium text-[var(--cl-primary)] hover:underline"
+      className="cl-focusable cl-mechanical cursor-pointer border-2 border-[#000000] bg-[#FFFFFF] px-3 py-1.5 text-[11px] font-bold tracking-[0.12em] text-[#000000] uppercase hover:bg-[#000000] hover:text-[#FFFFFF]"
     >
       {visible ? 'Hide password' : 'Show password'}
     </button>
+  );
+}
+
+function SwissStatusNotice({ message, children }: { message: string; children?: React.ReactNode }) {
+  return (
+    <div
+      role="status"
+      className="space-y-2 border-2 border-[#000000] border-l-8 border-l-[#000000] bg-[#F2F2F2] p-3.5 text-sm font-semibold text-[#000000]"
+    >
+      <div className="font-mono text-[10px] font-black tracking-[0.16em] uppercase">
+        STATUS // DISPATCHED
+      </div>
+      <p>{message}</p>
+      {children}
+    </div>
   );
 }
 
@@ -195,15 +212,18 @@ export function LoginForm() {
   };
 
   return (
-    <Card className="mx-auto w-full max-w-md">
+    <Card className="w-full">
       <CardHeader>
+        <div className="font-mono text-[10px] font-black tracking-[0.16em] uppercase">
+          01 // CREDENTIALS
+        </div>
         <CardTitle>Sign In to CivicLens</CardTitle>
         <CardDescription>
           Authenticate via Supabase Auth. Roles and permissions are verified server-side.
         </CardDescription>
       </CardHeader>
       <form onSubmit={(e) => void handleSubmit(e)}>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-5">
           {errorMessage ? <ErrorState title="Sign-in Notice" message={errorMessage} /> : null}
           {unverifiedEmail ? (
             <Button
@@ -215,14 +235,8 @@ export function LoginForm() {
               Resend Verification Email
             </Button>
           ) : null}
-          {statusMessage ? (
-            <div
-              role="status"
-              className="rounded-md border border-[var(--cl-resolved)] bg-[var(--cl-resolved-bg)] p-3 text-sm text-[var(--cl-resolved-fg)]"
-            >
-              {statusMessage}
-            </div>
-          ) : null}
+          {statusMessage ? <SwissStatusNotice message={statusMessage} /> : null}
+
           <Input
             label="Email address"
             type="email"
@@ -232,7 +246,7 @@ export function LoginForm() {
             onChange={(e) => setEmail(e.target.value)}
             required
           />
-          <div className="space-y-1">
+          <div className="space-y-2">
             <Input
               label="Password"
               type={showPassword ? 'text' : 'password'}
@@ -242,14 +256,14 @@ export function LoginForm() {
               onChange={(e) => setPassword(e.target.value)}
               required
             />
-            <div className="flex items-center justify-between pt-1">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               <PasswordVisibilityToggle
                 visible={showPassword}
                 onToggle={() => setShowPassword((prev) => !prev)}
               />
               <Link
                 href="/forgot-password"
-                className="text-xs font-medium text-[var(--cl-primary)] hover:underline"
+                className="cl-focusable text-xs font-extrabold tracking-[0.08em] text-[#000000] uppercase underline decoration-2 underline-offset-4 hover:bg-[#FF3000]"
               >
                 Forgot password?
               </Link>
@@ -260,8 +274,10 @@ export function LoginForm() {
             Sign In
           </Button>
 
-          <div className="relative py-1 text-center text-xs text-[var(--cl-text-muted)]">
-            <span className="bg-[var(--cl-surface)] px-2">or</span>
+          <div className="flex items-center gap-3 py-1">
+            <div className="h-0.5 flex-1 bg-[#000000]" />
+            <span className="font-mono text-[11px] font-black tracking-[0.16em] uppercase">OR</span>
+            <div className="h-0.5 flex-1 bg-[#000000]" />
           </div>
 
           <Button
@@ -275,10 +291,13 @@ export function LoginForm() {
           </Button>
         </CardContent>
       </form>
-      <CardFooter className="text-xs text-[var(--cl-text-muted)]">
-        <span>New to CivicLens?</span>
-        <Link href="/register" className="font-semibold text-[var(--cl-primary)] hover:underline">
-          Create citizen account
+      <CardFooter className="justify-between text-xs">
+        <span className="font-semibold text-[#000000]/80 uppercase">New to CivicLens?</span>
+        <Link
+          href="/register"
+          className="cl-focusable font-black tracking-[0.1em] text-[#000000] uppercase underline decoration-2 underline-offset-4 hover:bg-[#FF3000]"
+        >
+          Create citizen account →
         </Link>
       </CardFooter>
     </Card>
@@ -389,23 +408,22 @@ export function RegisterForm() {
   };
 
   return (
-    <Card className="mx-auto w-full max-w-md">
+    <Card className="w-full">
       <CardHeader>
+        <div className="font-mono text-[10px] font-black tracking-[0.16em] uppercase">
+          01 // REGISTRATION FORM
+        </div>
         <CardTitle>Create Citizen Account</CardTitle>
         <CardDescription>
           New registrations are provisioned exclusively with the{' '}
-          <code className="font-mono">citizen</code> role via secure database trigger.
+          <code className="font-mono font-bold">citizen</code> role via secure database trigger.
         </CardDescription>
       </CardHeader>
       <form onSubmit={(e) => void handleSubmit(e)}>
         <CardContent className="space-y-4">
           {errorMessage ? <ErrorState title="Registration Failed" message={errorMessage} /> : null}
           {statusMessage ? (
-            <div
-              role="status"
-              className="space-y-2 rounded-md border border-[var(--cl-resolved)] bg-[var(--cl-resolved-bg)] p-3 text-sm text-[var(--cl-resolved-fg)]"
-            >
-              <p>{statusMessage}</p>
+            <SwissStatusNotice message={statusMessage}>
               {pendingEmail ? (
                 <Button
                   type="button"
@@ -416,7 +434,7 @@ export function RegisterForm() {
                   Resend verification email
                 </Button>
               ) : null}
-            </div>
+            </SwissStatusNotice>
           ) : null}
 
           <Input
@@ -428,40 +446,44 @@ export function RegisterForm() {
             onChange={(e) => setFullName(e.target.value)}
             required
           />
-          <Input
-            label="Email address"
-            type="email"
-            autoComplete="email"
-            placeholder="citizen@example.org"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-          <Input
-            label="Phone number (optional)"
-            type="tel"
-            autoComplete="tel"
-            placeholder="+91 98765 43210"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-          />
-          <Input
-            label="Password"
-            type={showPassword ? 'text' : 'password'}
-            autoComplete="new-password"
-            helperText="Minimum 8 chars with uppercase, lowercase, number, and special character."
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-          <Input
-            label="Confirm password"
-            type={showPassword ? 'text' : 'password'}
-            autoComplete="new-password"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            required
-          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input
+              label="Email address"
+              type="email"
+              autoComplete="email"
+              placeholder="citizen@example.org"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+            <Input
+              label="Phone number (optional)"
+              type="tel"
+              autoComplete="tel"
+              placeholder="+91 98765 43210"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input
+              label="Password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              helperText="8+ chars: upper, lower, number & symbol."
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+            <Input
+              label="Confirm password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              required
+            />
+          </div>
           <div>
             <PasswordVisibilityToggle
               visible={showPassword}
@@ -469,28 +491,27 @@ export function RegisterForm() {
             />
           </div>
 
-          <label className="flex items-start gap-2 text-xs text-[var(--cl-text)]">
-            <input
-              type="checkbox"
+          <div className="border-2 border-[#000000] bg-[#F2F2F2] px-3.5 py-2">
+            <Checkbox
+              label="I accept the CivicLens Terms of Service and Privacy Policy for civic issue reporting."
               checked={acceptTerms}
               onChange={(e) => setAcceptTerms(e.target.checked)}
-              className="mt-0.5 h-4 w-4 rounded border-[var(--cl-border)]"
               required
             />
-            <span>
-              I accept the CivicLens Terms of Service and Privacy Policy for civic issue reporting.
-            </span>
-          </label>
+          </div>
 
           <Button type="submit" className="w-full" isLoading={submitting}>
             Create Citizen Account
           </Button>
         </CardContent>
       </form>
-      <CardFooter className="text-xs text-[var(--cl-text-muted)]">
-        <span>Already registered?</span>
-        <Link href="/login" className="font-semibold text-[var(--cl-primary)] hover:underline">
-          Sign in
+      <CardFooter className="justify-between text-xs">
+        <span className="font-semibold text-[#000000]/80 uppercase">Already registered?</span>
+        <Link
+          href="/login"
+          className="cl-focusable font-black tracking-[0.1em] text-[#000000] uppercase underline decoration-2 underline-offset-4 hover:bg-[#FF3000]"
+        >
+          Sign in →
         </Link>
       </CardFooter>
     </Card>
@@ -535,8 +556,11 @@ export function ForgotPasswordForm() {
   };
 
   return (
-    <Card className="mx-auto w-full max-w-md">
+    <Card className="w-full">
       <CardHeader>
+        <div className="font-mono text-[10px] font-black tracking-[0.16em] uppercase">
+          01 // REQUEST RECOVERY
+        </div>
         <CardTitle>Recover Password</CardTitle>
         <CardDescription>
           Request a time-limited Supabase password recovery link for your CivicLens account.
@@ -545,14 +569,7 @@ export function ForgotPasswordForm() {
       <form onSubmit={(e) => void handleSubmit(e)}>
         <CardContent className="space-y-4">
           {errorMessage ? <ErrorState title="Recovery Error" message={errorMessage} /> : null}
-          {statusMessage ? (
-            <div
-              role="status"
-              className="rounded-md border border-[var(--cl-resolved)] bg-[var(--cl-resolved-bg)] p-3 text-sm text-[var(--cl-resolved-fg)]"
-            >
-              {statusMessage}
-            </div>
-          ) : null}
+          {statusMessage ? <SwissStatusNotice message={statusMessage} /> : null}
           <Input
             label="Email address"
             type="email"
@@ -567,9 +584,12 @@ export function ForgotPasswordForm() {
           </Button>
         </CardContent>
       </form>
-      <CardFooter className="text-xs text-[var(--cl-text-muted)]">
-        <Link href="/login" className="font-semibold text-[var(--cl-primary)] hover:underline">
-          Return to Sign In
+      <CardFooter className="text-xs">
+        <Link
+          href="/login"
+          className="cl-focusable font-black tracking-[0.1em] text-[#000000] uppercase underline decoration-2 underline-offset-4 hover:bg-[#FF3000]"
+        >
+          ← Return to Sign In
         </Link>
       </CardFooter>
     </Card>
@@ -649,23 +669,26 @@ export function ResetPasswordForm() {
   };
 
   return (
-    <Card className="mx-auto w-full max-w-md">
+    <Card className="mx-auto w-full max-w-xl">
       <CardHeader>
+        <div className="font-mono text-[10px] font-black tracking-[0.16em] uppercase">
+          01 // CREDENTIAL UPDATE
+        </div>
         <CardTitle>Set New Password</CardTitle>
         <CardDescription>Choose a strong new password for your CivicLens account.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {checkingSession ? (
-          <p className="text-sm text-[var(--cl-text-muted)]">Verifying recovery session...</p>
+          <LoadingState label="Verifying recovery session..." />
         ) : !hasRecoverySession ? (
-          <div className="space-y-3">
+          <div className="space-y-4">
             <ErrorState
               title="Recovery Token Missing or Expired"
               message="Your password recovery link is missing, already used, or expired. Request a fresh link to continue."
             />
             <Link
               href="/forgot-password"
-              className="inline-block text-sm font-semibold text-[var(--cl-primary)] hover:underline"
+              className="cl-focusable cl-mechanical inline-flex min-h-11 items-center border-2 border-[#000000] bg-[#000000] px-4 py-2 text-xs font-bold tracking-[0.14em] text-[#FFFFFF] uppercase hover:bg-[#FF3000] hover:text-[#000000]"
             >
               Request new recovery email →
             </Link>
@@ -673,14 +696,7 @@ export function ResetPasswordForm() {
         ) : (
           <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
             {errorMessage ? <ErrorState title="Reset Failed" message={errorMessage} /> : null}
-            {statusMessage ? (
-              <div
-                role="status"
-                className="rounded-md border border-[var(--cl-resolved)] bg-[var(--cl-resolved-bg)] p-3 text-sm text-[var(--cl-resolved-fg)]"
-              >
-                {statusMessage}
-              </div>
-            ) : null}
+            {statusMessage ? <SwissStatusNotice message={statusMessage} /> : null}
             <Input
               label="New password"
               type={showPassword ? 'text' : 'password'}
@@ -752,8 +768,11 @@ export function VerifyEmailCard() {
   };
 
   return (
-    <Card className="mx-auto w-full max-w-md">
+    <Card className="mx-auto w-full max-w-xl">
       <CardHeader>
+        <div className="font-mono text-[10px] font-black tracking-[0.16em] uppercase">
+          01 // INBOX VERIFICATION
+        </div>
         <CardTitle>Verify Your Email</CardTitle>
         <CardDescription>
           Confirm your email address using the link sent to your inbox, or request a new link below.
@@ -762,14 +781,7 @@ export function VerifyEmailCard() {
       <form onSubmit={(e) => void handleResend(e)}>
         <CardContent className="space-y-4">
           {errorMessage ? <ErrorState title="Resend Failed" message={errorMessage} /> : null}
-          {statusMessage ? (
-            <div
-              role="status"
-              className="rounded-md border border-[var(--cl-resolved)] bg-[var(--cl-resolved-bg)] p-3 text-sm text-[var(--cl-resolved-fg)]"
-            >
-              {statusMessage}
-            </div>
-          ) : null}
+          {statusMessage ? <SwissStatusNotice message={statusMessage} /> : null}
           <Input
             label="Registered email address"
             type="email"
@@ -783,9 +795,12 @@ export function VerifyEmailCard() {
           </Button>
         </CardContent>
       </form>
-      <CardFooter className="text-xs text-[var(--cl-text-muted)]">
-        <Link href="/login" className="font-semibold text-[var(--cl-primary)] hover:underline">
-          Back to Sign In
+      <CardFooter className="text-xs">
+        <Link
+          href="/login"
+          className="cl-focusable font-black tracking-[0.1em] text-[#000000] uppercase underline decoration-2 underline-offset-4 hover:bg-[#FF3000]"
+        >
+          ← Back to Sign In
         </Link>
       </CardFooter>
     </Card>

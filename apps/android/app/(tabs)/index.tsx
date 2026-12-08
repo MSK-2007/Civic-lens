@@ -5,6 +5,7 @@ import { DEPARTMENT_SEED_DATA } from '@civiclens/business-logic';
 import { ErrorBanner, InfoCard, ScreenShell } from '../../src/components/ScreenShell';
 import { useAuth } from '../../src/context/AuthContext';
 import { getAndroidApiClient } from '../../src/lib/api';
+import { swissGeometry, swissPalette, swissStyles } from '../../src/theme/swiss';
 
 export default function AndroidHomeScreen() {
   const router = useRouter();
@@ -37,12 +38,14 @@ export default function AndroidHomeScreen() {
 
   return (
     <ScreenShell
+      sectionCode="PORTAL // HOME"
       title="CivicLens Mobile"
-      subtitle={`Signed in as ${user?.fullName ?? 'User'} (${role ?? 'citizen'})`}
+      subtitle={`${user?.fullName ?? 'User'} • ${(role ?? 'citizen').toUpperCase()}`}
     >
       {error ? <ErrorBanner message={error} /> : null}
 
       <InfoCard
+        numberTag="01 // TELEMETRY"
         title="Live Operations Overview"
         description={
           role === 'department_officer'
@@ -51,7 +54,7 @@ export default function AndroidHomeScreen() {
         }
       >
         {loading ? (
-          <ActivityIndicator size="small" color="#1D4ED8" />
+          <ActivityIndicator size="small" color={swissPalette.red} />
         ) : (
           <View style={styles.metricsRow}>
             <View style={styles.metricBox}>
@@ -60,7 +63,7 @@ export default function AndroidHomeScreen() {
                 {role === 'citizen' ? 'My Complaints' : 'Scoped Queue'}
               </Text>
             </View>
-            <View style={styles.metricBox}>
+            <View style={[styles.metricBox, unreadNotifications > 0 && styles.metricBoxAccent]}>
               <Text style={styles.metricValue}>{unreadNotifications}</Text>
               <Text style={styles.metricLabel}>Unread Alerts</Text>
             </View>
@@ -68,31 +71,41 @@ export default function AndroidHomeScreen() {
         )}
 
         <View style={styles.actionsRow}>
-          <Pressable onPress={() => router.push('/(tabs)/submit')} style={styles.primaryButton}>
-            <Text style={styles.primaryButtonText}>+ Report Issue</Text>
+          <Pressable
+            onPress={() => router.push('/(tabs)/submit')}
+            style={swissStyles.primaryButton}
+          >
+            <Text style={swissStyles.primaryButtonText}>+ Report Issue</Text>
           </Pressable>
           <Pressable
             onPress={() => router.push('/(tabs)/complaints')}
-            style={styles.secondaryButton}
+            style={swissStyles.secondaryButton}
           >
-            <Text style={styles.secondaryButtonText}>View Issues</Text>
+            <Text style={swissStyles.secondaryButtonText}>View Issues</Text>
           </Pressable>
-          <Pressable onPress={() => router.push('/notifications')} style={styles.secondaryButton}>
-            <Text style={styles.secondaryButtonText}>
+          <Pressable
+            onPress={() => router.push('/notifications')}
+            style={swissStyles.secondaryButton}
+          >
+            <Text style={swissStyles.secondaryButtonText}>
               Alerts {unreadNotifications > 0 ? `(${unreadNotifications})` : ''}
             </Text>
           </Pressable>
         </View>
       </InfoCard>
 
-      {DEPARTMENT_SEED_DATA.map((dept) => (
+      {DEPARTMENT_SEED_DATA.map((dept, index) => (
         <View key={dept.id} style={styles.deptCard}>
           <View style={styles.deptHeader}>
-            <Text style={styles.deptName}>{dept.name}</Text>
-            <Text style={styles.deptCode}>{dept.code}</Text>
+            <Text style={styles.deptName}>
+              {String(index + 1).padStart(2, '0')} // {dept.name}
+            </Text>
+            <View style={styles.deptCodeBox}>
+              <Text style={styles.deptCode}>{dept.code}</Text>
+            </View>
           </View>
           <Text style={styles.deptDesc}>{dept.description}</Text>
-          <Text style={styles.deptSla}>SLA Target: {dept.slaTargetHours} hours</Text>
+          <Text style={styles.deptSla}>SLA TARGET: {dept.slaTargetHours}H</Text>
         </View>
       ))}
     </ScreenShell>
@@ -107,41 +120,40 @@ const styles = StyleSheet.create({
   },
   metricBox: {
     flex: 1,
-    backgroundColor: '#F1F5F9',
-    borderRadius: 8,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
+    backgroundColor: swissPalette.muted,
+    borderRadius: 0,
+    padding: 14,
+    borderWidth: swissGeometry.borderStandard,
+    borderColor: swissPalette.black,
   },
-  metricValue: { fontSize: 22, fontWeight: '700', color: '#0F172A' },
-  metricLabel: { fontSize: 12, color: '#475569', marginTop: 2 },
+  metricBoxAccent: {
+    backgroundColor: swissPalette.red,
+  },
+  metricValue: {
+    fontSize: 28,
+    fontWeight: '900',
+    color: swissPalette.black,
+    fontVariant: ['tabular-nums'],
+  },
+  metricLabel: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+    color: swissPalette.black,
+    marginTop: 4,
+  },
   actionsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
     marginTop: 6,
   },
-  primaryButton: {
-    backgroundColor: '#1D4ED8',
-    borderRadius: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  primaryButtonText: { color: '#FFFFFF', fontWeight: '600', fontSize: 13 },
-  secondaryButton: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  secondaryButtonText: { color: '#0F172A', fontWeight: '600', fontSize: 13 },
   deptCard: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 10,
+    backgroundColor: swissPalette.white,
+    borderWidth: swissGeometry.borderStandard,
+    borderColor: swissPalette.black,
+    borderRadius: 0,
     padding: 14,
     gap: 6,
   },
@@ -149,9 +161,35 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    borderBottomWidth: 2,
+    borderBottomColor: swissPalette.black,
+    paddingBottom: 6,
   },
-  deptName: { fontSize: 15, fontWeight: '600', color: '#0F172A' },
-  deptCode: { fontSize: 12, fontWeight: '700', color: '#1D4ED8' },
-  deptDesc: { fontSize: 13, color: '#475569' },
-  deptSla: { fontSize: 12, color: '#64748B', fontWeight: '500' },
+  deptName: {
+    fontSize: 13,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+    color: swissPalette.black,
+    flex: 1,
+  },
+  deptCodeBox: {
+    backgroundColor: swissPalette.red,
+    borderWidth: 2,
+    borderColor: swissPalette.black,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  deptCode: {
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 1,
+    color: swissPalette.black,
+  },
+  deptDesc: { fontSize: 13, color: swissPalette.black, opacity: 0.85 },
+  deptSla: {
+    fontSize: 11,
+    color: swissPalette.black,
+    fontWeight: '800',
+    letterSpacing: 1,
+  },
 });

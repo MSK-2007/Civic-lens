@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { resetPasswordInputSchema } from '@civiclens/validation';
 import {
   ErrorBanner,
@@ -10,6 +10,7 @@ import {
 } from '../../src/components/ScreenShell';
 import { getAndroidApiClient } from '../../src/lib/api';
 import { getAndroidSupabaseClient } from '../../src/lib/supabase';
+import { swissStyles } from '../../src/theme/swiss';
 
 export default function ResetPasswordScreen() {
   const router = useRouter();
@@ -76,36 +77,42 @@ export default function ResetPasswordScreen() {
   };
 
   return (
-    <ScreenShell title="Set New Password" subtitle="Complete password recovery">
+    <ScreenShell
+      sectionCode="AUTH // 04"
+      title="Set New Password"
+      subtitle="Complete password recovery"
+    >
       {errorMessage ? <ErrorBanner message={errorMessage} /> : null}
       {successMessage ? <SuccessBanner message={successMessage} /> : null}
       {checking ? (
         <InfoCard title="Checking Session" description="Validating recovery token..." />
       ) : !hasSession ? (
         <InfoCard
+          numberTag="EXPIRED TOKEN"
+          muted
           title="Recovery Token Missing or Expired"
           description="Request a new password recovery email to obtain a valid recovery session."
         >
-          <Link href="/(auth)/forgot-password" style={styles.link}>
-            Request New Recovery Email
+          <Link href="/(auth)/forgot-password" style={swissStyles.link}>
+            Request New Recovery Email →
           </Link>
         </InfoCard>
       ) : (
-        <InfoCard title="Choose New Password">
-          <View style={styles.field}>
-            <Text style={styles.label}>New Password</Text>
+        <InfoCard numberTag="01 // PASSWORD RESET" title="Choose New Password">
+          <View style={swissStyles.field}>
+            <Text style={swissStyles.label}>New Password</Text>
             <TextInput
-              style={styles.input}
+              style={swissStyles.input}
               secureTextEntry
               placeholder="8+ chars, upper/lower/number/symbol"
               value={password}
               onChangeText={setPassword}
             />
           </View>
-          <View style={styles.field}>
-            <Text style={styles.label}>Confirm New Password</Text>
+          <View style={swissStyles.field}>
+            <Text style={swissStyles.label}>Confirm New Password</Text>
             <TextInput
-              style={styles.input}
+              style={swissStyles.input}
               secureTextEntry
               placeholder="Re-enter password"
               value={confirmPassword}
@@ -113,38 +120,16 @@ export default function ResetPasswordScreen() {
             />
           </View>
           <Pressable
-            style={[styles.button, submitting && styles.buttonDisabled]}
+            style={[swissStyles.primaryButton, submitting && swissStyles.buttonDisabled]}
             onPress={() => void handleReset()}
             disabled={submitting}
           >
-            <Text style={styles.buttonText}>{submitting ? 'Updating...' : 'Update Password'}</Text>
+            <Text style={swissStyles.primaryButtonText}>
+              {submitting ? 'Updating...' : 'Update Password →'}
+            </Text>
           </Pressable>
         </InfoCard>
       )}
     </ScreenShell>
   );
 }
-
-const styles = StyleSheet.create({
-  field: { gap: 6 },
-  label: { fontSize: 13, fontWeight: '600', color: '#0F172A' },
-  input: {
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 15,
-    backgroundColor: '#FFFFFF',
-  },
-  button: {
-    marginTop: 8,
-    backgroundColor: '#1D4ED8',
-    borderRadius: 8,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  buttonDisabled: { opacity: 0.6 },
-  buttonText: { color: '#FFFFFF', fontWeight: '600', fontSize: 15 },
-  link: { marginTop: 8, color: '#1D4ED8', fontWeight: '600', textAlign: 'center' },
-});

@@ -64,42 +64,33 @@ export function NotificationsBellButton({
 
   useEffect(() => {
     let active = true;
-    const client = createApiClient({ baseUrl: window.location.origin });
-
-    void Promise.all([
-      client.getAuthMe().catch(() => null),
-      client.listNotifications({ page: 1, pageSize: 20 }),
-    ])
-      .then(([me, feed]) => {
+    async function init() {
+      try {
+        const client = createApiClient({ baseUrl: window.location.origin });
+        const me = await client.getAuthMe();
         if (!active) return;
-        if (me) {
-          setUserId(me.user.id);
-          setRole(me.role);
-        }
-        setItems(feed.items);
-        setUnreadCount(feed.unreadCount);
-        setError(null);
-        setLoading(false);
-      })
-      .catch((err) => {
-        if (!active) return;
-        setError(err instanceof Error ? err.message : 'Unable to load notifications.');
-        setLoading(false);
-      });
-
+        setUserId(me.user.id);
+        setRole(me.user.role);
+      } catch {
+        // Non-blocking fallback.
+      }
+      if (active) {
+        await loadNotifications();
+      }
+    }
+    void init();
     return () => {
       active = false;
     };
-  }, []);
+  }, [loadNotifications]);
 
   useEffect(() => {
     if (!userId) return;
+    let cancelled = false;
     let channel: ReturnType<ReturnType<typeof createBrowserSupabaseClient>['channel']> | null =
       null;
-    let supabase: ReturnType<typeof createBrowserSupabaseClient> | null = null;
-
     try {
-      supabase = createBrowserSupabaseClient();
+      const supabase = createBrowserSupabaseClient();
       channel = supabase
         .channel(`notifications:${userId}`)
         .on(
@@ -108,32 +99,34 @@ export function NotificationsBellButton({
             event: '*',
             schema: 'public',
             table: 'notifications',
-            filter: `recipient_id=eq.${userId}`,
+            filter: `user_id=eq.${userId}`,
           },
           () => {
-            void loadNotifications();
+            if (!cancelled) {
+              void loadNotifications();
+            }
           },
         )
         .subscribe();
+
+      return () => {
+        cancelled = true;
+        if (channel) {
+          void supabase.removeChannel(channel);
+        }
+      };
     } catch {
-      // Realtime optional if browser client initialization is unavailable in test mocks
+      return undefined;
     }
+  }, [userId, loadNotifications]);
 
-    return () => {
-      if (supabase && channel) {
-        void supabase.removeChannel(channel);
-      }
-    };
-  }, [loadNotifications, userId]);
-
-  const handleMarkRead = async (notificationId: string) => {
+  const handleMarkRead = async (id: string) => {
     try {
       const client = createApiClient({ baseUrl: window.location.origin });
-      await client.markNotificationRead(notificationId);
-      setItems((prev) => prev.map((n) => (n.id === notificationId ? { ...n, isRead: true } : n)));
-      setUnreadCount((prev) => Math.max(0, prev - 1));
+      await client.markNotificationRead(id);
+      await loadNotifications();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update notification.');
+      setError(err instanceof Error ? err.message : 'Unable to mark notification as read.');
     }
   };
 
@@ -142,10 +135,9 @@ export function NotificationsBellButton({
     try {
       const client = createApiClient({ baseUrl: window.location.origin });
       await client.markAllNotificationsRead();
-      setItems((prev) => prev.map((n) => ({ ...n, isRead: true })));
-      setUnreadCount(0);
+      await loadNotifications();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to mark notifications read.');
+      setError(err instanceof Error ? err.message : 'Unable to mark all read.');
     } finally {
       setMarkingAll(false);
     }
@@ -164,19 +156,23 @@ export function NotificationsBellButton({
       >
         <span>Alerts</span>
         {unreadCount > 0 ? (
-          <span className="ml-1.5 rounded-full bg-[var(--cl-urgent)] px-1.5 py-0.5 text-[10px] font-bold text-white">
+          <span className="border border-[#000000] bg-[#FF3000] px-1.5 py-0.5 font-mono text-[10px] font-black text-[#000000]">
             {unreadCount}
           </span>
-        ) : null}
+        ) : (
+          <span className="border border-[#000000] bg-[#F2F2F2] px-1.5 py-0.5 font-mono text-[10px] font-black text-[#000000]">
+            0
+          </span>
+        )}
       </Button>
 
       <Dialog
         open={open}
         onClose={() => setOpen(false)}
         title="Notifications Inbox"
-        description="Real-time updates for complaint submissions, assignments, and status changes."
+        description="Real-time updates for complaint submissions, assignments, and status transitions."
         footer={
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex w-full flex-wrap items-center justify-between gap-2">
             <Button
               variant="outline"
               size="sm"
@@ -206,25 +202,23 @@ export function NotificationsBellButton({
             items.map((n) => (
               <div
                 key={n.id}
-                className={`rounded-md border p-3 text-sm ${
-                  n.isRead
-                    ? 'border-[var(--cl-border)] bg-[var(--cl-surface)]'
-                    : 'border-[var(--cl-primary)] bg-[var(--cl-surface-muted)]'
+                className={`border-2 border-[#000000] p-3.5 text-sm ${
+                  n.isRead ? 'bg-[#FFFFFF]' : 'border-l-8 border-l-[#FF3000] bg-[#F2F2F2]'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="font-semibold text-[var(--cl-text)]">{n.title}</div>
-                  {!n.isRead ? <Badge variant="info">Unread</Badge> : null}
+                  <div className="font-bold tracking-tight text-[#000000] uppercase">{n.title}</div>
+                  {!n.isRead ? <Badge variant="urgent">Unread</Badge> : null}
                 </div>
-                <p className="mt-1 text-xs text-[var(--cl-text-muted)]">{n.body}</p>
-                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--cl-text-muted)]">
-                  <span>{formatTimestamp(n.createdAt)}</span>
-                  <div className="flex items-center gap-2">
+                <p className="mt-1 text-xs font-medium text-[#000000]/80">{n.body}</p>
+                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#000000]/20 pt-2 text-[11px] font-semibold tracking-[0.06em] text-[#000000]/75 uppercase">
+                  <span className="font-mono">{formatTimestamp(n.createdAt)}</span>
+                  <div className="flex items-center gap-3">
                     {n.complaintId ? (
                       <Link
                         href={getComplaintHrefForRole(role, n.complaintId)}
                         onClick={() => setOpen(false)}
-                        className="font-medium text-[var(--cl-primary)] hover:underline"
+                        className="font-extrabold text-[#000000] underline decoration-2 underline-offset-4 hover:bg-[#FF3000]"
                       >
                         Open complaint →
                       </Link>
@@ -233,7 +227,7 @@ export function NotificationsBellButton({
                       <button
                         type="button"
                         onClick={() => void handleMarkRead(n.id)}
-                        className="font-medium text-[var(--cl-primary)] hover:underline"
+                        className="cursor-pointer font-extrabold text-[#000000] underline decoration-2 underline-offset-4 hover:bg-[#000000] hover:text-[#FFFFFF]"
                       >
                         Mark read
                       </button>

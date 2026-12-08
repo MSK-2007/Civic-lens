@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -12,13 +12,14 @@ import {
   CardHeader,
   CardTitle,
   Header,
+  SectionHeader,
   Sidebar,
   type SidebarSection,
 } from '@civiclens/design-system';
 import { DEPARTMENT_SEED_DATA, getDepartmentBySlug } from '@civiclens/business-logic';
 import { createApiClient } from '@civiclens/api-client';
 import { createBrowserSupabaseClient } from '@civiclens/shared/supabase-browser';
-import type { DepartmentSlug } from '@civiclens/types';
+import { COMPLAINT_STATUSES, type ComplaintListItem, type DepartmentSlug } from '@civiclens/types';
 import { NotificationsBellButton } from './NotificationsCenter';
 import { ComplaintDirectoryView } from './ComplaintWorkflowViews';
 
@@ -41,7 +42,7 @@ function SignOutButton() {
   };
 
   return (
-    <Button variant="outline" size="sm" isLoading={signingOut} onClick={() => void handleLogout()}>
+    <Button variant="danger" size="sm" isLoading={signingOut} onClick={() => void handleLogout()}>
       Sign Out
     </Button>
   );
@@ -78,44 +79,42 @@ export function CitizenShell({
       ],
     },
     {
-      title: 'Navigation',
+      title: 'System Index',
       items: [{ label: 'Portal Directory', href: '/', active: pathname === '/' }],
     },
   ];
 
   return (
-    <div
-      data-theme="light"
-      className="min-h-screen bg-[var(--cl-bg)] text-[var(--cl-text)] lg:flex"
-    >
+    <div data-theme="light" className="min-h-screen bg-[#FFFFFF] text-[#000000] lg:flex">
       <Sidebar
         brandTitle="CivicLens"
         brandSubtitle="Citizen Services Portal"
         sections={sections}
-        footer="Authenticated Citizen Session"
+        footer="01 // AUTHENTICATED CITIZEN SESSION"
         renderLink={(item, className) => (
           <Link
             href={item.href}
             aria-current={item.active ? 'page' : undefined}
             className={className}
           >
-            <span>{item.label}</span>
+            <span className="truncate">{item.label}</span>
           </Link>
         )}
       />
-      <div className="flex flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col">
         <Header
+          numberTag="PORTAL // CITIZEN"
           title={title}
           subtitle={subtitle}
           actions={
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <NotificationsBellButton portalHint="citizen" />
-              <Badge variant="info">Citizen Portal</Badge>
+              <Badge variant="info">Citizen</Badge>
               <SignOutButton />
             </div>
           }
         />
-        <main id="main-content" className="flex-1 p-6">
+        <main id="main-content" className="swiss-noise flex-1 bg-[#FFFFFF] p-4 sm:p-6 lg:p-8">
           {children}
         </main>
       </div>
@@ -175,7 +174,7 @@ export function CommandShell({
       })),
     },
     {
-      title: 'Public Portal',
+      title: 'Public Index',
       items: [
         { label: 'Portal Directory', href: '/', active: pathname === '/' },
         { label: 'Citizen Portal', href: '/citizen', active: pathname === '/citizen' },
@@ -184,12 +183,12 @@ export function CommandShell({
   ];
 
   return (
-    <div data-theme="dark" className="min-h-screen bg-[var(--cl-bg)] text-[var(--cl-text)] lg:flex">
+    <div data-theme="light" className="min-h-screen bg-[#FFFFFF] text-[#000000] lg:flex">
       <Sidebar
         brandTitle="CivicLens Command"
-        brandSubtitle="Municipal Operations & Governance"
+        brandSubtitle="Municipal Operations & SLA Control"
         sections={sections}
-        footer="Server-enforced RBAC active"
+        footer="02 // SERVER-ENFORCED RBAC ACTIVE"
         renderLink={(item, className) => (
           <Link
             href={item.href}
@@ -198,26 +197,33 @@ export function CommandShell({
           >
             <span className="truncate">{item.label}</span>
             {item.badge ? (
-              <span className="ml-2 rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px]">
+              <span
+                className={`ml-2 shrink-0 border px-1.5 py-0.5 font-mono text-[10px] font-black uppercase ${
+                  item.active
+                    ? 'border-[#FF3000] bg-[#FF3000] text-[#000000]'
+                    : 'border-[#000000] bg-[#F2F2F2] text-[#000000]'
+                }`}
+              >
                 {item.badge}
               </span>
             ) : null}
           </Link>
         )}
       />
-      <div className="flex flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col">
         <Header
+          numberTag="COMMAND // OPS"
           title={title}
           subtitle={subtitle}
           actions={
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <NotificationsBellButton portalHint="command" />
               <Badge variant="warning">{badgeLabel}</Badge>
               <SignOutButton />
             </div>
           }
         />
-        <main id="main-content" className="flex-1 p-6">
+        <main id="main-content" className="swiss-noise flex-1 bg-[#FFFFFF] p-4 sm:p-6 lg:p-8">
           {children}
         </main>
       </div>
@@ -225,41 +231,261 @@ export function CommandShell({
   );
 }
 
+const DEPARTMENT_OPERATIONAL_PROFILES: Record<
+  DepartmentSlug,
+  { sectorCode: string; mandate: string; fieldFocus: string }
+> = {
+  roads: {
+    sectorCode: 'UNIT-01',
+    mandate:
+      'Carriageway resurfacing, pothole remediation, curb integrity, and footpath clearance.',
+    fieldFocus: 'Structural pavement & stormwater grating checks prior to monsoon dispatch.',
+  },
+  waste: {
+    sectorCode: 'UNIT-02',
+    mandate:
+      'Solid waste collection, bulk refuse clearance, bin servicing, and illegal dumping cleanup.',
+    fieldFocus: 'Route-level collection audit and hazardous municipal overflow escalation.',
+  },
+  water: {
+    sectorCode: 'UNIT-03',
+    mandate:
+      'Potable water distribution mains, supply pressure loss, sewer chokages, and drain repairs.',
+    fieldFocus: 'Valve pressure verification, trunk main leak isolation, and drain desilting.',
+  },
+  electricity: {
+    sectorCode: 'UNIT-04',
+    mandate: 'Public street lighting circuits, exposed distribution junctions, and pole integrity.',
+    fieldFocus: 'Feeder pillar safety lockouts and dark corridor restoration.',
+  },
+  environment: {
+    sectorCode: 'UNIT-05',
+    mandate: 'Municipal parks, tree-fall hazards, urban canopy care, and public open-space upkeep.',
+    fieldFocus: 'Storm damage limb clearance and civic green-belt restoration.',
+  },
+  traffic: {
+    sectorCode: 'UNIT-06',
+    mandate:
+      'Signal timing faults, pedestrian crossing hardware, signage visibility, and corridor safety.',
+    fieldFocus: 'Intersection signal controller synchronization and hazard signage.',
+  },
+};
+
 export function DepartmentDashboardFoundation({ slug }: { slug: DepartmentSlug }) {
   const dept = getDepartmentBySlug(slug);
+  const deptIndex = DEPARTMENT_SEED_DATA.findIndex((item) => item.slug === slug) + 1;
+  const [telemetry, setTelemetry] = useState<{
+    loading: boolean;
+    items: ComplaintListItem[];
+    total: number;
+  }>({ loading: true, items: [], total: 0 });
+
+  useEffect(() => {
+    if (!dept) return;
+    const targetDeptId = dept.id;
+    let active = true;
+    async function loadTelemetry() {
+      try {
+        const client = createApiClient({ baseUrl: window.location.origin });
+        const result = await client.listComplaints({
+          departmentId: targetDeptId,
+          page: 1,
+          pageSize: 50,
+          sortBy: 'createdAt',
+          sortOrder: 'desc',
+        });
+        if (active) {
+          setTelemetry({ loading: false, items: result.items, total: result.total });
+        }
+      } catch {
+        if (active) {
+          setTelemetry({ loading: false, items: [], total: 0 });
+        }
+      }
+    }
+    void loadTelemetry();
+    return () => {
+      active = false;
+    };
+  }, [dept]);
+
   if (!dept) {
     return null;
   }
 
+  const profile = DEPARTMENT_OPERATIONAL_PROFILES[slug];
+  const openCount = telemetry.items.filter((c) => c.complaint.status !== 'Resolved').length;
+  const unassignedCount = telemetry.items.filter(
+    (c) => !c.complaint.currentAssigneeId && c.complaint.status !== 'Resolved',
+  ).length;
+  const urgentCount = telemetry.items.filter(
+    (c) =>
+      c.complaint.status !== 'Resolved' &&
+      (c.complaint.priority === 'Critical' || c.complaint.priority === 'High'),
+  ).length;
+  const overdueCount = telemetry.items.filter((c) => c.isSlaOverdue).length;
+
+  const statusCounts = COMPLAINT_STATUSES.map((status) => ({
+    label: status,
+    value: telemetry.items.filter((c) => c.complaint.status === status).length,
+  }));
+  const maxStatusCount = Math.max(1, ...statusCounts.map((s) => s.value));
+
   return (
     <CommandShell
-      title={`${dept.name} Dashboard`}
-      subtitle={`Department Code: ${dept.code} • Target SLA: ${dept.slaTargetHours}h`}
+      title={`${dept.name}`}
+      subtitle={`${profile.sectorCode} • CODE: ${dept.code} • SLA TARGET: ${dept.slaTargetHours}H`}
       badgeLabel={dept.code}
     >
-      <div className="mx-auto max-w-6xl space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>{dept.name} — Authorized Operations Workspace</CardTitle>
-            <CardDescription>{dept.description}</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4 text-sm">
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div className="rounded-md border border-[var(--cl-border)] bg-[var(--cl-surface-muted)] p-4">
-                <div className="text-xs uppercase text-[var(--cl-text-muted)]">Department ID</div>
-                <div className="mt-1 font-mono text-xs">{dept.id}</div>
-              </div>
-              <div className="rounded-md border border-[var(--cl-border)] bg-[var(--cl-surface-muted)] p-4">
-                <div className="text-xs uppercase text-[var(--cl-text-muted)]">Category Key</div>
-                <div className="mt-1 font-mono text-xs">{dept.category}</div>
-              </div>
-              <div className="rounded-md border border-[var(--cl-border)] bg-[var(--cl-surface-muted)] p-4">
-                <div className="text-xs uppercase text-[var(--cl-text-muted)]">SLA Target</div>
-                <div className="mt-1 text-base font-semibold">{dept.slaTargetHours} hours</div>
-              </div>
+      <div className="mx-auto max-w-7xl space-y-8">
+        <SectionHeader
+          number={String(deptIndex).padStart(2, '0')}
+          title={`${dept.name} Operations`}
+          subtitle={dept.description}
+          action={
+            <div className="flex flex-wrap gap-2">
+              {DEPARTMENT_SEED_DATA.map((sibling) => (
+                <Link
+                  key={sibling.id}
+                  href={`/dashboard/${sibling.slug}`}
+                  className={`cl-focusable cl-mechanical border-2 border-[#000000] px-2.5 py-1.5 font-mono text-[11px] font-black uppercase ${
+                    sibling.slug === slug
+                      ? 'bg-[#FF3000] text-[#000000]'
+                      : 'bg-[#FFFFFF] text-[#000000] hover:bg-[#000000] hover:text-[#FFFFFF]'
+                  }`}
+                >
+                  {sibling.code}
+                </Link>
+              ))}
             </div>
-          </CardContent>
-        </Card>
+          }
+        />
+
+        {/* Asymmetric 8 / 4 Swiss Operational Split */}
+        <div className="grid gap-6 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-8">
+            <Card pattern="grid">
+              <CardHeader>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <CardTitle>01 // Live Department Queue Telemetry</CardTitle>
+                  <Badge variant={overdueCount > 0 ? 'urgent' : 'success'}>
+                    {overdueCount > 0 ? `${overdueCount} SLA Overdue` : 'Within SLA'}
+                  </Badge>
+                </div>
+                <CardDescription>
+                  Computed directly from live departmental records returned by{' '}
+                  <code className="font-mono text-xs">/api/v1/complaints</code>.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                  <div className="border-2 border-[#000000] bg-[#FFFFFF] p-4">
+                    <div className="swiss-label text-[#000000]/75">Total Records</div>
+                    <div className="swiss-stat mt-2 text-[#000000]">
+                      {telemetry.loading ? '--' : telemetry.total}
+                    </div>
+                  </div>
+                  <div className="border-2 border-[#000000] bg-[#FFFFFF] p-4">
+                    <div className="swiss-label text-[#000000]/75">Active Open</div>
+                    <div className="swiss-stat mt-2 text-[#000000]">
+                      {telemetry.loading ? '--' : openCount}
+                    </div>
+                  </div>
+                  <div className="border-2 border-[#000000] bg-[#F2F2F2] p-4">
+                    <div className="swiss-label text-[#000000]">Unassigned</div>
+                    <div className="swiss-stat mt-2 text-[#000000]">
+                      {telemetry.loading ? '--' : unassignedCount}
+                    </div>
+                  </div>
+                  <div className="border-2 border-[#000000] bg-[#FF3000] p-4">
+                    <div className="swiss-label text-[#000000]">Critical / High</div>
+                    <div className="swiss-stat mt-2 text-[#000000]">
+                      {telemetry.loading ? '--' : urgentCount}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Live workflow distribution matrix */}
+                <div className="mt-6 border-2 border-[#000000] bg-[#FFFFFF] p-4">
+                  <div className="mb-3 flex items-center justify-between border-b-2 border-[#000000] pb-2">
+                    <span className="text-xs font-black tracking-[0.14em] uppercase">
+                      Workflow State Distribution ({dept.code})
+                    </span>
+                    <span className="font-mono text-xs font-bold uppercase">
+                      {telemetry.items.length} SAMPLED
+                    </span>
+                  </div>
+                  <div className="space-y-3">
+                    {statusCounts.map((row) => {
+                      const pct = Math.round((row.value / maxStatusCount) * 100);
+                      return (
+                        <div key={row.label} className="grid grid-cols-12 items-center gap-3">
+                          <div className="col-span-4 text-xs font-bold tracking-[0.08em] uppercase sm:col-span-3">
+                            {row.label}
+                          </div>
+                          <div className="col-span-6 h-4 border-2 border-[#000000] bg-[#F2F2F2] sm:col-span-7">
+                            <div
+                              className={`h-full ${
+                                row.label === 'In Progress' ||
+                                row.label === 'Reported' ||
+                                row.label === 'Reopened'
+                                  ? 'bg-[#FF3000]'
+                                  : 'bg-[#000000]'
+                              }`}
+                              style={{ width: `${row.value === 0 ? 0 : Math.max(6, pct)}%` }}
+                            />
+                          </div>
+                          <div className="col-span-2 text-right font-mono text-xs font-black">
+                            {row.value}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="space-y-6 lg:col-span-4">
+            <Card pattern="diagonal" muted>
+              <CardHeader>
+                <CardTitle>02 // Jurisdiction Charter</CardTitle>
+                <CardDescription>{profile.sectorCode} Specification</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4 text-sm">
+                <div className="border-2 border-[#000000] bg-[#FFFFFF] p-3.5">
+                  <div className="swiss-label text-[#000000]/75">Operational Mandate</div>
+                  <p className="mt-1.5 text-xs font-medium leading-relaxed text-[#000000]">
+                    {profile.mandate}
+                  </p>
+                </div>
+                <div className="border-2 border-[#000000] bg-[#FFFFFF] p-3.5">
+                  <div className="swiss-label text-[#000000]/75">Field Dispatch Focus</div>
+                  <p className="mt-1.5 text-xs font-medium leading-relaxed text-[#000000]">
+                    {profile.fieldFocus}
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="border-2 border-[#000000] bg-[#000000] p-3 text-[#FFFFFF]">
+                    <div className="font-mono text-[10px] tracking-[0.16em] text-[#FF3000] uppercase">
+                      SLA Target
+                    </div>
+                    <div className="mt-1 text-xl font-black">{dept.slaTargetHours}H</div>
+                  </div>
+                  <div className="border-2 border-[#000000] bg-[#FFFFFF] p-3">
+                    <div className="font-mono text-[10px] tracking-[0.16em] text-[#000000]/75 uppercase">
+                      Category
+                    </div>
+                    <div className="mt-1 truncate font-mono text-xs font-black uppercase">
+                      {dept.category}
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
 
         <ComplaintDirectoryView
           mode="officer"

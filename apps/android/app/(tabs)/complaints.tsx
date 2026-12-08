@@ -10,6 +10,7 @@ import {
 import { ErrorBanner, InfoCard, ScreenShell } from '../../src/components/ScreenShell';
 import { useAuth } from '../../src/context/AuthContext';
 import { getAndroidApiClient } from '../../src/lib/api';
+import { swissGeometry, swissPalette, swissStyles } from '../../src/theme/swiss';
 
 export default function ComplaintsListScreen() {
   const router = useRouter();
@@ -117,7 +118,7 @@ export default function ComplaintsListScreen() {
       {error ? <ErrorBanner message={error} /> : null}
 
       {loading ? (
-        <ActivityIndicator size="large" color="#1D4ED8" />
+        <ActivityIndicator size="large" color={swissPalette.red} />
       ) : !result || result.items.length === 0 ? (
         <InfoCard
           title="No Complaints Found"
@@ -174,76 +175,74 @@ export default function ComplaintsListScreen() {
 
 const styles = StyleSheet.create({
   scopeRow: { flexDirection: 'row', gap: 8 },
-  input: {
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 14,
-    backgroundColor: '#FFFFFF',
-  },
-  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
-  chip: {
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 14,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    backgroundColor: '#F8FAFC',
-  },
-  chipActive: { backgroundColor: '#1D4ED8', borderColor: '#1D4ED8' },
-  chipText: { fontSize: 12, color: '#0F172A' },
-  chipTextActive: { color: '#FFFFFF', fontWeight: '600' },
-  refreshBtn: {
-    marginTop: 6,
-    borderWidth: 1,
-    borderColor: '#1D4ED8',
-    borderRadius: 8,
-    paddingVertical: 8,
-    alignItems: 'center',
-  },
-  refreshBtnText: { color: '#1D4ED8', fontWeight: '600', fontSize: 13 },
+  input: swissStyles.input,
+  chipWrap: swissStyles.chipWrap,
+  chip: swissStyles.chip,
+  chipActive: swissStyles.chipActive,
+  chipText: swissStyles.chipText,
+  chipTextActive: swissStyles.chipTextActive,
+  refreshBtn: swissStyles.secondaryButton,
+  refreshBtnText: swissStyles.secondaryButtonText,
   list: { gap: 12, paddingBottom: 24 },
   itemCard: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 10,
+    backgroundColor: swissPalette.white,
+    borderWidth: swissGeometry.borderStandard,
+    borderColor: swissPalette.black,
+    borderRadius: 0,
     padding: 14,
-    gap: 4,
+    gap: 6,
   },
-  itemHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  refText: { fontSize: 12, fontWeight: '700', color: '#1D4ED8' },
+  itemHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderBottomWidth: 2,
+    borderBottomColor: swissPalette.black,
+    paddingBottom: 6,
+  },
+  refText: { fontSize: 12, fontWeight: '900', letterSpacing: 1, color: swissPalette.black },
   deptBadge: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#334155',
-    backgroundColor: '#F1F5F9',
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 1,
+    color: swissPalette.black,
+    backgroundColor: swissPalette.muted,
+    borderWidth: 2,
+    borderColor: swissPalette.black,
     paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 6,
+    borderRadius: 0,
   },
-  itemTitle: { fontSize: 15, fontWeight: '600', color: '#0F172A' },
+  itemTitle: { fontSize: 15, fontWeight: '800', color: swissPalette.black },
   metaRow: { flexDirection: 'row', gap: 14, marginTop: 2 },
-  statusText: { fontSize: 12, color: '#475569' },
-  overdueText: { fontSize: 12, color: '#B91C1C', fontWeight: '700' },
-  assigneeText: { fontSize: 12, color: '#64748B' },
+  statusText: {
+    fontSize: 11,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    color: swissPalette.black,
+    opacity: 0.85,
+  },
+  overdueText: {
+    alignSelf: 'flex-start',
+    fontSize: 10,
+    color: swissPalette.black,
+    backgroundColor: swissPalette.red,
+    borderWidth: 1,
+    borderColor: swissPalette.black,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+  },
+  assigneeText: { fontSize: 11, fontWeight: '600', color: swissPalette.black, opacity: 0.75 },
   paginationRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingTop: 6,
   },
-  pageBtn: {
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    backgroundColor: '#FFFFFF',
-  },
-  pageBtnDisabled: { opacity: 0.4 },
-  pageBtnText: { fontSize: 13, fontWeight: '600', color: '#0F172A' },
-  pageInfo: { fontSize: 12, color: '#475569' },
+  pageBtn: swissStyles.secondaryButton,
+  pageBtnDisabled: swissStyles.buttonDisabled,
+  pageBtnText: swissStyles.secondaryButtonText,
+  pageInfo: { fontSize: 11, fontWeight: '800', color: swissPalette.black },
 });

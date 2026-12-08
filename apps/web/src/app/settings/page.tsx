@@ -6,6 +6,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  SectionHeader,
 } from '@civiclens/design-system';
 import { CitizenShell, CommandShell } from '@/components/PortalShells';
 import { requireServerPageAccess } from '@/lib/server-auth';
@@ -16,35 +17,39 @@ export default async function SettingsPage() {
   const session = await requireServerPageAccess({ redirectTo: '/settings' });
 
   const content = (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <Card>
+    <div className="mx-auto max-w-4xl space-y-6">
+      <SectionHeader
+        number="01"
+        title="Account & Security Settings"
+        subtitle="Manage editable profile attributes and password recovery controls."
+        action={<Badge variant="info">{session.user.role}</Badge>}
+      />
+
+      <Card pattern="grid">
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle>Account & Security Settings</CardTitle>
-              <CardDescription>
-                Manage your profile fields and password recovery options.
-              </CardDescription>
-            </div>
-            <Badge variant="info">{session.user.role}</Badge>
-          </div>
+          <CardTitle>Authenticated Session Boundaries</CardTitle>
+          <CardDescription>
+            Role assignments and department memberships can only be modified by an administrator.
+          </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4 text-sm text-[var(--cl-text-muted)]">
-          <p>
-            Authenticated as <strong className="text-[var(--cl-text)]">{session.user.email}</strong>
-            . Authorization roles and department memberships can only be modified by an
-            administrator.
-          </p>
-          <div className="flex flex-wrap gap-3">
+        <CardContent className="space-y-5 bg-[#FFFFFF] text-sm">
+          <div className="border-2 border-[#000000] bg-[#F2F2F2] p-4">
+            <div className="swiss-label text-[#000000]/75">Signed-in Identity</div>
+            <div className="mt-1 font-mono text-sm font-bold text-[#000000]">
+              {session.user.email}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <Link
               href="/profile"
-              className="inline-flex h-10 items-center rounded-md bg-[var(--cl-primary)] px-4 text-sm font-medium text-[var(--cl-primary-fg)]"
+              className="cl-focusable cl-mechanical inline-flex min-h-11 items-center justify-center border-2 border-[#000000] bg-[#000000] px-5 py-2.5 text-xs font-bold tracking-[0.14em] text-[#FFFFFF] uppercase hover:bg-[#FF3000] hover:text-[#000000]"
             >
-              Edit Profile Details
+              Edit Profile Details →
             </Link>
             <Link
               href="/forgot-password"
-              className="inline-flex h-10 items-center rounded-md border border-[var(--cl-border)] px-4 text-sm font-medium text-[var(--cl-text)]"
+              className="cl-focusable cl-mechanical inline-flex min-h-11 items-center justify-center border-2 border-[#000000] bg-[#FFFFFF] px-5 py-2.5 text-xs font-bold tracking-[0.14em] text-[#000000] uppercase hover:bg-[#000000] hover:text-[#FFFFFF]"
             >
               Reset Password via Email
             </Link>

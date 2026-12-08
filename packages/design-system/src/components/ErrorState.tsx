@@ -1,5 +1,3 @@
-import * as React from 'react';
-import { cn } from '../utils/cn.js';
 import { Button } from './Button.js';
 
 export interface ErrorStateProps {
@@ -7,7 +5,6 @@ export interface ErrorStateProps {
   message: string;
   onRetry?: () => void;
   retryLabel?: string;
-  className?: string;
 }
 
 export function ErrorState({
@@ -15,20 +12,21 @@ export function ErrorState({
   message,
   onRetry,
   retryLabel = 'Retry',
-  className,
 }: ErrorStateProps) {
   return (
     <div
       role="alert"
-      className={cn(
-        'flex flex-col items-start gap-2 rounded-lg border border-[var(--cl-urgent)] bg-[var(--cl-urgent-bg)] p-5 text-[var(--cl-urgent-fg)]',
-        className,
-      )}
+      className="flex flex-col items-start gap-3 rounded-none border-2 border-[#000000] border-l-8 border-l-[#FF3000] bg-[#FFFFFF] p-5 text-left text-[#000000]"
     >
-      <h3 className="text-sm font-semibold">{title}</h3>
-      <p className="text-sm">{message}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="border-2 border-[#000000] bg-[#FF3000] px-2 py-0.5 font-mono text-[10px] font-black tracking-[0.16em] text-[#000000] uppercase">
+          ALERT
+        </span>
+        <h3 className="text-sm font-black tracking-[0.06em] text-[#000000] uppercase">{title}</h3>
+      </div>
+      <p className="text-sm font-medium text-[#000000]">{message}</p>
       {onRetry ? (
-        <Button variant="danger" size="sm" onClick={onRetry} className="mt-1">
+        <Button variant="primary" size="sm" onClick={onRetry}>
           {retryLabel}
         </Button>
       ) : null}

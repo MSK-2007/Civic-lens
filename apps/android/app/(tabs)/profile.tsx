@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { updateProfileInputSchema } from '@civiclens/validation';
 import {
   ErrorBanner,
@@ -9,6 +9,7 @@ import {
 } from '../../src/components/ScreenShell';
 import { useAuth } from '../../src/context/AuthContext';
 import { getAndroidApiClient } from '../../src/lib/api';
+import { swissStyles } from '../../src/theme/swiss';
 
 export default function ProfileScreen() {
   const { user, role, departmentMemberships, refreshProfile, signOut } = useAuth();
@@ -49,48 +50,55 @@ export default function ProfileScreen() {
   };
 
   return (
-    <ScreenShell title="Profile" subtitle="Server-verified identity & role">
+    <ScreenShell
+      sectionCode="PROFILE // 04"
+      title="Profile"
+      subtitle="Server-verified identity & role"
+    >
       {errorMessage ? <ErrorBanner message={errorMessage} /> : null}
       {successMessage ? <SuccessBanner message={successMessage} /> : null}
 
       {user ? (
         <>
           <InfoCard
+            numberTag="01 // IDENTITY"
             title={user.fullName}
-            description={`Email: ${user.email}\nRole: ${role ?? user.role}\nAccount Status: ${user.isActive ? 'Active' : 'Suspended'}\nCreated: ${new Date(user.createdAt).toLocaleDateString()}`}
+            description={`EMAIL: ${user.email}\nROLE: ${role ?? user.role}\nSTATUS: ${user.isActive ? 'ACTIVE' : 'SUSPENDED'}\nCREATED: ${new Date(user.createdAt).toLocaleDateString()}`}
           />
 
           {departmentMemberships.length > 0 ? (
             <InfoCard
+              numberTag="02 // DEPARTMENTS"
+              muted
               title="Assigned Departments"
               description={departmentMemberships
                 .map(
                   (m) =>
-                    `${m.departmentName} (${m.departmentCode})${m.isPrimary ? ' [Primary]' : ''}`,
+                    `${m.departmentName} (${m.departmentCode})${m.isPrimary ? ' [PRIMARY]' : ''}`,
                 )
                 .join('\n')}
             />
           ) : null}
 
-          <InfoCard title="Update Permitted Fields">
-            <View style={styles.field}>
-              <Text style={styles.label}>Full Name</Text>
-              <TextInput style={styles.input} value={fullName} onChangeText={setFullName} />
+          <InfoCard numberTag="03 // UPDATE" title="Update Permitted Fields">
+            <View style={swissStyles.field}>
+              <Text style={swissStyles.label}>Full Name</Text>
+              <TextInput style={swissStyles.input} value={fullName} onChangeText={setFullName} />
             </View>
-            <View style={styles.field}>
-              <Text style={styles.label}>Phone</Text>
+            <View style={swissStyles.field}>
+              <Text style={swissStyles.label}>Phone</Text>
               <TextInput
-                style={styles.input}
+                style={swissStyles.input}
                 keyboardType="phone-pad"
                 placeholder="+91 98765 43210"
                 value={phone}
                 onChangeText={setPhone}
               />
             </View>
-            <View style={styles.field}>
-              <Text style={styles.label}>Profile Image URL</Text>
+            <View style={swissStyles.field}>
+              <Text style={swissStyles.label}>Profile Image URL</Text>
               <TextInput
-                style={styles.input}
+                style={swissStyles.input}
                 autoCapitalize="none"
                 placeholder="https://example.org/avatar.png"
                 value={avatarUrl}
@@ -98,55 +106,21 @@ export default function ProfileScreen() {
               />
             </View>
             <Pressable
-              style={[styles.button, saving && styles.buttonDisabled]}
+              style={[swissStyles.primaryButton, saving && swissStyles.buttonDisabled]}
               onPress={() => void handleSave()}
               disabled={saving}
             >
-              <Text style={styles.buttonText}>{saving ? 'Saving...' : 'Save Profile'}</Text>
+              <Text style={swissStyles.primaryButtonText}>
+                {saving ? 'Saving...' : 'Save Profile →'}
+              </Text>
             </Pressable>
           </InfoCard>
         </>
       ) : null}
 
-      <Pressable style={styles.logoutButton} onPress={() => void signOut()}>
-        <Text style={styles.logoutText}>Sign Out</Text>
+      <Pressable style={swissStyles.redButton} onPress={() => void signOut()}>
+        <Text style={swissStyles.redButtonText}>Sign Out</Text>
       </Pressable>
     </ScreenShell>
   );
 }
-
-const styles = StyleSheet.create({
-  field: { gap: 6 },
-  label: { fontSize: 13, fontWeight: '600', color: '#0F172A' },
-  input: {
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 15,
-    backgroundColor: '#FFFFFF',
-  },
-  button: {
-    marginTop: 8,
-    backgroundColor: '#1D4ED8',
-    borderRadius: 8,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  buttonDisabled: { opacity: 0.6 },
-  buttonText: { color: '#FFFFFF', fontWeight: '600', fontSize: 15 },
-  logoutButton: {
-    borderWidth: 1,
-    borderColor: '#DC2626',
-    borderRadius: 8,
-    paddingVertical: 12,
-    alignItems: 'center',
-    backgroundColor: '#FEE2E2',
-  },
-  logoutText: {
-    color: '#991B1B',
-    fontWeight: '700',
-    fontSize: 15,
-  },
-});

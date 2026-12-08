@@ -284,7 +284,10 @@ export function ComplaintSubmissionForm({
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-5">
           {errorMessage ? <ErrorState title="Submission Failed" message={errorMessage} /> : null}
           {statusMessage ? (
-            <div className="rounded-md border border-[var(--cl-primary)] bg-[var(--cl-surface-muted)] p-3 text-sm text-[var(--cl-text)]">
+            <div
+              role="status"
+              className="border-2 border-[#000000] border-l-8 border-l-[#000000] bg-[#F2F2F2] p-3.5 text-sm font-bold text-[#000000]"
+            >
               {statusMessage}
             </div>
           ) : null}
@@ -334,11 +337,13 @@ export function ComplaintSubmissionForm({
             />
           </div>
 
-          <div className="rounded-md border border-[var(--cl-border)] bg-[var(--cl-surface-muted)] p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="swiss-dots space-y-3 border-2 border-[#000000] bg-[#F2F2F2] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#000000] pb-2">
               <div>
-                <div className="text-sm font-semibold text-[var(--cl-text)]">GPS Coordinates</div>
-                <div className="text-xs text-[var(--cl-text-muted)]">
+                <div className="font-mono text-xs font-black tracking-[0.12em] text-[#000000] uppercase">
+                  02 // GPS Coordinates
+                </div>
+                <div className="text-xs font-medium text-[#000000]/80">
                   Capture browser geolocation or enter WGS84 latitude/longitude directly.
                 </div>
               </div>
@@ -374,13 +379,14 @@ export function ComplaintSubmissionForm({
             </div>
           </div>
 
-          <div className="rounded-md border border-[var(--cl-border)] p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="space-y-3 border-2 border-[#000000] bg-[#FFFFFF] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#000000] pb-2">
               <div>
-                <div className="text-sm font-semibold text-[var(--cl-text)]">
-                  Photo & Document Evidence ({pendingFiles.length}/{MAX_ATTACHMENTS_PER_COMPLAINT})
+                <div className="font-mono text-xs font-black tracking-[0.12em] text-[#000000] uppercase">
+                  03 // Photo & Document Evidence ({pendingFiles.length}/
+                  {MAX_ATTACHMENTS_PER_COMPLAINT})
                 </div>
-                <div className="text-xs text-[var(--cl-text-muted)]">
+                <div className="text-xs font-medium text-[#000000]/75">
                   Private Supabase Storage upload • Allowed: JPEG, PNG, WEBP, PDF up to 25 MiB each.
                 </div>
               </div>
@@ -389,7 +395,7 @@ export function ComplaintSubmissionForm({
                 multiple
                 accept={ALLOWED_ATTACHMENT_MIME_TYPES.join(',')}
                 onChange={(e) => handleFileChange(e.target.files)}
-                className="text-xs text-[var(--cl-text)]"
+                className="min-h-11 cursor-pointer border-2 border-[#000000] bg-[#F2F2F2] p-2 text-xs font-semibold text-[#000000]"
               />
             </div>
 
@@ -398,11 +404,11 @@ export function ComplaintSubmissionForm({
                 {pendingFiles.map((item, idx) => (
                   <div
                     key={`${item.file.name}-${idx}`}
-                    className="flex flex-col gap-2 rounded border border-[var(--cl-border)] bg-[var(--cl-surface-muted)] p-3 sm:flex-row sm:items-center"
+                    className="flex flex-col gap-2 border-2 border-[#000000] bg-[#F2F2F2] p-3 sm:flex-row sm:items-center"
                   >
                     <div className="flex-1 text-xs">
-                      <div className="font-medium text-[var(--cl-text)]">{item.file.name}</div>
-                      <div className="text-[var(--cl-text-muted)]">
+                      <div className="font-bold text-[#000000]">{item.file.name}</div>
+                      <div className="font-mono text-[11px] text-[#000000]/75">
                         {item.file.type} • {formatBytes(item.file.size)}
                       </div>
                     </div>
@@ -416,11 +422,11 @@ export function ComplaintSubmissionForm({
                         );
                       }}
                       placeholder="Optional caption"
-                      className="h-8 rounded border border-[var(--cl-border)] bg-[var(--cl-surface)] px-2 text-xs text-[var(--cl-text)]"
+                      className="min-h-11 border-2 border-[#000000] bg-[#FFFFFF] px-3 text-xs font-medium text-[#000000] focus:border-[#FF3000] focus:outline-none"
                     />
                     <Button
                       type="button"
-                      variant="ghost"
+                      variant="danger"
                       size="sm"
                       onClick={() => setPendingFiles((prev) => prev.filter((_, i) => i !== idx))}
                     >
@@ -432,10 +438,10 @@ export function ComplaintSubmissionForm({
             ) : null}
           </div>
 
-          <div className="flex items-center justify-end gap-3">
+          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
             <Link
               href="/citizen/complaints"
-              className="inline-flex h-10 items-center rounded-md border border-[var(--cl-border)] px-4 text-sm font-medium text-[var(--cl-text)] hover:bg-[var(--cl-surface-muted)]"
+              className="cl-focusable cl-mechanical inline-flex min-h-11 items-center justify-center border-2 border-[#000000] bg-[#FFFFFF] px-5 py-2.5 text-xs font-bold tracking-[0.14em] text-[#000000] uppercase hover:bg-[#000000] hover:text-[#FFFFFF]"
             >
               Cancel
             </Link>
@@ -577,7 +583,7 @@ export function ComplaintDirectoryView({
             {showCreateButton ? (
               <Link
                 href="/citizen/complaints/new"
-                className="inline-flex h-10 items-center rounded-md bg-[var(--cl-primary)] px-4 text-sm font-medium text-[var(--cl-primary-fg)]"
+                className="cl-focusable cl-mechanical inline-flex min-h-11 items-center border-2 border-[#000000] bg-[#000000] px-5 py-2.5 text-xs font-black tracking-[0.14em] text-[#FFFFFF] uppercase hover:bg-[#FF3000] hover:text-[#000000]"
               >
                 + Report New Issue
               </Link>
@@ -705,7 +711,7 @@ export function ComplaintDirectoryView({
                 showCreateButton ? (
                   <Link
                     href="/citizen/complaints/new"
-                    className="inline-flex h-9 items-center rounded-md bg-[var(--cl-primary)] px-4 text-sm font-medium text-[var(--cl-primary-fg)]"
+                    className="cl-focusable cl-mechanical inline-flex min-h-11 items-center border-2 border-[#000000] bg-[#000000] px-5 py-2.5 text-xs font-black tracking-[0.14em] text-[#FFFFFF] uppercase hover:bg-[#FF3000] hover:text-[#000000]"
                   >
                     Report First Issue
                   </Link>
@@ -714,80 +720,122 @@ export function ComplaintDirectoryView({
             />
           ) : (
             <>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Reference</TableHead>
-                    <TableHead>Title & Location</TableHead>
-                    <TableHead>Department</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Priority / SLA</TableHead>
-                    <TableHead>Assignee</TableHead>
-                    <TableHead>Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {result.items.map((item) => (
-                    <TableRow key={item.complaint.id}>
-                      <TableCell className="font-mono text-xs font-semibold">
+              {/* Mobile card representation for narrow viewports (no horizontal clipping) */}
+              <div className="space-y-3 md:hidden">
+                {result.items.map((item) => (
+                  <div
+                    key={`mobile-${item.complaint.id}`}
+                    className="border-2 border-[#000000] bg-[#FFFFFF] p-4"
+                  >
+                    <div className="flex items-start justify-between gap-2 border-b-2 border-[#000000] pb-2">
+                      <div className="font-mono text-xs font-black">
                         {item.complaint.referenceNumber}
-                        <div className="mt-0.5 text-[11px] font-normal text-[var(--cl-text-muted)]">
-                          {formatDateTime(item.complaint.createdAt)}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="font-medium text-[var(--cl-text)]">
-                          {item.complaint.title}
-                        </div>
-                        <div className="text-xs text-[var(--cl-text-muted)]">
-                          {item.complaint.location.address ||
-                            `${item.complaint.location.latitude.toFixed(4)}, ${item.complaint.location.longitude.toFixed(4)}`}
-                          {item.attachmentCount > 0 ? ` • ${item.attachmentCount} file(s)` : ''}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="neutral">{item.department.code}</Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={statusBadgeVariant(item.complaint.status)}>
-                          {item.complaint.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-col gap-1">
-                          <Badge variant={priorityBadgeVariant(item.complaint.priority)}>
-                            {item.complaint.priority}
-                          </Badge>
-                          {item.isSlaOverdue ? (
-                            <Badge variant="urgent">SLA Overdue</Badge>
-                          ) : (
-                            <span className="text-[11px] text-[var(--cl-text-muted)]">
-                              Due {formatDateTime(item.complaint.slaDueAt)}
-                            </span>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-xs">
-                        {item.currentAssigneeName ?? (
-                          <span className="text-[var(--cl-text-muted)]">Unassigned</span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <Link
-                          href={`${detailBasePath}/${item.complaint.id}`}
-                          className="text-sm font-medium text-[var(--cl-primary)] hover:underline"
-                        >
-                          Manage →
-                        </Link>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                      </div>
+                      <Badge variant="neutral">{item.department.code}</Badge>
+                    </div>
+                    <div className="mt-2.5 font-bold text-[#000000]">{item.complaint.title}</div>
+                    <div className="mt-1 text-xs text-[#000000]/75">
+                      {item.complaint.location.address ||
+                        `${item.complaint.location.latitude.toFixed(4)}, ${item.complaint.location.longitude.toFixed(4)}`}
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <Badge variant={statusBadgeVariant(item.complaint.status)}>
+                        {item.complaint.status}
+                      </Badge>
+                      <Badge variant={priorityBadgeVariant(item.complaint.priority)}>
+                        {item.complaint.priority}
+                      </Badge>
+                      {item.isSlaOverdue ? <Badge variant="urgent">SLA Overdue</Badge> : null}
+                    </div>
+                    <div className="mt-3 flex items-center justify-between border-t border-[#000000]/20 pt-3">
+                      <span className="font-mono text-[11px] uppercase">
+                        {item.currentAssigneeName ?? 'Unassigned'}
+                      </span>
+                      <Link
+                        href={`${detailBasePath}/${item.complaint.id}`}
+                        className="cl-focusable cl-mechanical inline-flex min-h-11 items-center border-2 border-[#000000] bg-[#000000] px-3.5 py-1.5 text-xs font-bold tracking-[0.12em] text-[#FFFFFF] uppercase hover:bg-[#FF3000] hover:text-[#000000]"
+                      >
+                        Manage →
+                      </Link>
+                    </div>
+                  </div>
+                ))}
+              </div>
 
-              <div className="flex items-center justify-between pt-2 text-xs text-[var(--cl-text-muted)]">
-                <span>
-                  Page {result.page} of {result.totalPages} ({result.total} total)
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Reference</TableHead>
+                      <TableHead>Title & Location</TableHead>
+                      <TableHead>Department</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Priority / SLA</TableHead>
+                      <TableHead>Assignee</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {result.items.map((item) => (
+                      <TableRow key={item.complaint.id}>
+                        <TableCell className="font-mono text-xs font-black">
+                          {item.complaint.referenceNumber}
+                          <div className="mt-0.5 text-[11px] font-normal text-[#000000]/75">
+                            {formatDateTime(item.complaint.createdAt)}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="font-bold text-[#000000]">{item.complaint.title}</div>
+                          <div className="text-xs text-[#000000]/75">
+                            {item.complaint.location.address ||
+                              `${item.complaint.location.latitude.toFixed(4)}, ${item.complaint.location.longitude.toFixed(4)}`}
+                            {item.attachmentCount > 0 ? ` • ${item.attachmentCount} file(s)` : ''}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="neutral">{item.department.code}</Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={statusBadgeVariant(item.complaint.status)}>
+                            {item.complaint.status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex flex-col gap-1">
+                            <Badge variant={priorityBadgeVariant(item.complaint.priority)}>
+                              {item.complaint.priority}
+                            </Badge>
+                            {item.isSlaOverdue ? (
+                              <Badge variant="urgent">SLA Overdue</Badge>
+                            ) : (
+                              <span className="font-mono text-[11px] text-[#000000]/75">
+                                Due {formatDateTime(item.complaint.slaDueAt)}
+                              </span>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-xs font-semibold">
+                          {item.currentAssigneeName ?? (
+                            <span className="text-[#000000]/65">Unassigned</span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <Link
+                            href={`${detailBasePath}/${item.complaint.id}`}
+                            className="cl-focusable font-mono text-xs font-black text-[#000000] uppercase underline decoration-2 underline-offset-4 hover:bg-[#FF3000]"
+                          >
+                            Manage →
+                          </Link>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-[#000000] pt-4 text-xs font-bold tracking-[0.08em] uppercase">
+                <span className="font-mono">
+                  PAGE {result.page} OF {result.totalPages} ({result.total} TOTAL)
                 </span>
                 <div className="flex gap-2">
                   <Button
@@ -1015,7 +1063,7 @@ export function ComplaintDetailWorkbench({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href={backHref}
-          className="text-sm font-medium text-[var(--cl-primary)] hover:underline"
+          className="cl-focusable cl-mechanical inline-flex min-h-11 items-center border-2 border-[#000000] bg-[#FFFFFF] px-4 py-2 text-xs font-bold tracking-[0.12em] text-[#000000] uppercase hover:bg-[#000000] hover:text-[#FFFFFF]"
         >
           ← Back to Complaints
         </Link>
@@ -1029,15 +1077,18 @@ export function ComplaintDetailWorkbench({
 
       {actionError ? <ErrorState title="Action Failed" message={actionError} /> : null}
       {actionMsg ? (
-        <div className="rounded-md border border-[var(--cl-primary)] bg-[var(--cl-surface-muted)] p-3 text-sm text-[var(--cl-text)]">
+        <div
+          role="status"
+          className="border-2 border-[#000000] border-l-8 border-l-[#000000] bg-[#F2F2F2] p-3.5 text-sm font-bold text-[#000000]"
+        >
           {actionMsg}
         </div>
       ) : null}
 
-      <Card>
+      <Card pattern="grid">
         <CardHeader>
-          <div className="font-mono text-xs text-[var(--cl-text-muted)]">
-            Reference: {complaint.referenceNumber} • Filed {formatDateTime(complaint.createdAt)}
+          <div className="font-mono text-xs font-black tracking-[0.12em] uppercase">
+            REF // {complaint.referenceNumber} • FILED {formatDateTime(complaint.createdAt)}
           </div>
           <CardTitle>{complaint.title}</CardTitle>
           <CardDescription>
@@ -1045,36 +1096,40 @@ export function ComplaintDetailWorkbench({
             {formatDateTime(complaint.slaDueAt)})
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4 text-sm">
-          <p className="whitespace-pre-wrap text-[var(--cl-text)]">{complaint.description}</p>
+        <CardContent className="space-y-4 bg-[#FFFFFF] text-sm">
+          <p className="whitespace-pre-wrap leading-relaxed text-[#000000]">
+            {complaint.description}
+          </p>
 
-          <div className="grid gap-4 rounded-md border border-[var(--cl-border)] bg-[var(--cl-surface-muted)] p-4 sm:grid-cols-3">
+          <div className="grid gap-4 border-2 border-[#000000] bg-[#F2F2F2] p-4 sm:grid-cols-3">
             <div>
-              <div className="text-xs uppercase text-[var(--cl-text-muted)]">Location</div>
-              <div className="mt-1 font-medium">
+              <div className="swiss-label text-[#000000]/75">Location</div>
+              <div className="mt-1 font-bold">
                 {complaint.location.address || 'No street address provided'}
               </div>
               {complaint.location.ward ? (
-                <div className="text-xs text-[var(--cl-text-muted)]">{complaint.location.ward}</div>
+                <div className="text-xs font-medium">{complaint.location.ward}</div>
               ) : null}
-              <div className="mt-1 font-mono text-xs text-[var(--cl-text-muted)]">
+              <div className="mt-1 font-mono text-xs text-[#000000]/80">
                 {complaint.location.latitude.toFixed(6)}, {complaint.location.longitude.toFixed(6)}
               </div>
             </div>
             <div>
-              <div className="text-xs uppercase text-[var(--cl-text-muted)]">Reporter</div>
-              <div className="mt-1 font-medium">{reporter.fullName}</div>
+              <div className="swiss-label text-[#000000]/75">Reporter</div>
+              <div className="mt-1 font-bold">{reporter.fullName}</div>
               {reporter.email ? (
-                <div className="text-xs text-[var(--cl-text-muted)]">{reporter.email}</div>
+                <div className="font-mono text-xs break-all text-[#000000]/80">
+                  {reporter.email}
+                </div>
               ) : null}
             </div>
             <div>
-              <div className="text-xs uppercase text-[var(--cl-text-muted)]">Current Assignee</div>
-              <div className="mt-1 font-medium">
+              <div className="swiss-label text-[#000000]/75">Current Assignee</div>
+              <div className="mt-1 font-bold">
                 {activeAssignment ? activeAssignment.assigneeName : 'Unassigned'}
               </div>
               {activeAssignment ? (
-                <div className="text-xs text-[var(--cl-text-muted)]">
+                <div className="font-mono text-xs text-[#000000]/80">
                   Assigned {formatDateTime(activeAssignment.assignedAt)}
                 </div>
               ) : null}
@@ -1187,29 +1242,29 @@ export function ComplaintDetailWorkbench({
               {attachments.map((att) => (
                 <div
                   key={att.id}
-                  className="rounded-md border border-[var(--cl-border)] bg-[var(--cl-surface-muted)] p-3 space-y-2 text-xs"
+                  className="space-y-2 border-2 border-[#000000] bg-[#F2F2F2] p-3.5 text-xs"
                 >
                   {att.mimeType.startsWith('image/') && att.signedDownloadUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={att.signedDownloadUrl}
                       alt={att.caption || att.originalFilename}
-                      className="h-40 w-full rounded object-cover"
+                      className="h-40 w-full border-2 border-[#000000] object-cover"
                     />
                   ) : null}
-                  <div className="font-semibold text-[var(--cl-text)]">{att.originalFilename}</div>
-                  <div className="text-[var(--cl-text-muted)]">
+                  <div className="font-bold text-[#000000]">{att.originalFilename}</div>
+                  <div className="font-mono text-[11px] text-[#000000]/75">
                     {att.mimeType} • {formatBytes(att.sizeBytes)} • By{' '}
                     {att.uploadedByName ?? 'User'}
                   </div>
                   {att.caption ? <div>{att.caption}</div> : null}
-                  <div className="flex items-center gap-3 pt-1">
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
                     {att.signedDownloadUrl ? (
                       <a
                         href={att.signedDownloadUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="font-semibold text-[var(--cl-primary)] hover:underline"
+                        className="cl-focusable font-mono text-xs font-black text-[#000000] uppercase underline decoration-2 underline-offset-4 hover:bg-[#FF3000]"
                       >
                         Open Signed File ↗
                       </a>
@@ -1218,7 +1273,7 @@ export function ComplaintDetailWorkbench({
                       <button
                         type="button"
                         onClick={() => void handleDeleteAttachment(att.id)}
-                        className="font-medium text-[var(--cl-urgent)] hover:underline"
+                        className="cl-focusable cursor-pointer border-2 border-[#000000] bg-[#FF3000] px-2.5 py-1 text-[11px] font-black tracking-[0.1em] text-[#000000] uppercase hover:bg-[#000000] hover:text-[#FFFFFF]"
                       >
                         Delete
                       </button>
@@ -1230,8 +1285,8 @@ export function ComplaintDetailWorkbench({
           )}
 
           {detail.canUploadAttachment ? (
-            <div className="rounded-md border border-[var(--cl-border)] p-3 space-y-2">
-              <div className="text-xs font-semibold text-[var(--cl-text)]">
+            <div className="space-y-3 border-2 border-[#000000] bg-[#FFFFFF] p-4">
+              <div className="font-mono text-xs font-black tracking-[0.12em] text-[#000000] uppercase">
                 Add Evidence File (JPEG, PNG, WEBP, PDF ≤ 25 MiB)
               </div>
               <div className="flex flex-wrap items-center gap-3">
@@ -1240,16 +1295,18 @@ export function ComplaintDetailWorkbench({
                   value={uploadCaption}
                   onChange={(e) => setUploadCaption(e.target.value)}
                   placeholder="Optional caption"
-                  className="h-9 rounded border border-[var(--cl-border)] bg-[var(--cl-surface)] px-2 text-xs text-[var(--cl-text)]"
+                  className="min-h-11 border-2 border-[#000000] bg-[#FFFFFF] px-3 text-xs font-medium text-[#000000] focus:border-[#FF3000] focus:outline-none"
                 />
                 <input
                   type="file"
                   disabled={uploading}
                   accept={ALLOWED_ATTACHMENT_MIME_TYPES.join(',')}
                   onChange={(e) => void handleUploadAttachment(e.target.files)}
-                  className="text-xs text-[var(--cl-text)]"
+                  className="min-h-11 cursor-pointer border-2 border-[#000000] bg-[#F2F2F2] p-2 text-xs font-semibold text-[#000000]"
                 />
-                {uploading ? <span className="text-xs">Uploading...</span> : null}
+                {uploading ? (
+                  <span className="font-mono text-xs font-bold uppercase">Uploading...</span>
+                ) : null}
               </div>
             </div>
           ) : null}
@@ -1264,22 +1321,31 @@ export function ComplaintDetailWorkbench({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-3">
-            {statusHistory.map((entry) => (
+          <div className="space-y-3 border-l-4 border-[#000000] pl-4">
+            {statusHistory.map((entry, idx) => (
               <div
                 key={entry.id}
-                className="flex flex-col gap-1 rounded-md border border-[var(--cl-border)] bg-[var(--cl-surface-muted)] p-3 text-xs sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-1 border-2 border-[#000000] bg-[#F2F2F2] p-3.5 text-xs sm:flex-row sm:items-center sm:justify-between"
               >
                 <div>
-                  <div className="font-semibold text-[var(--cl-text)]">
-                    {entry.fromStatus ? `${entry.fromStatus} → ${entry.toStatus}` : entry.toStatus}
+                  <div className="flex flex-wrap items-center gap-2 font-black tracking-[0.04em] text-[#000000] uppercase">
+                    <span className="border border-[#000000] bg-[#FF3000] px-1.5 py-0.5 font-mono text-[10px]">
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <span>
+                      {entry.fromStatus
+                        ? `${entry.fromStatus} → ${entry.toStatus}`
+                        : entry.toStatus}
+                    </span>
                   </div>
-                  <div className="text-[var(--cl-text-muted)]">
+                  <div className="mt-1 font-medium text-[#000000]/80">
                     By {entry.changedByName} ({entry.changedByRole})
                     {entry.reason ? ` — ${entry.reason}` : ''}
                   </div>
                 </div>
-                <div className="text-[var(--cl-text-muted)]">{formatDateTime(entry.createdAt)}</div>
+                <div className="font-mono text-[11px] font-bold text-[#000000]/75">
+                  {formatDateTime(entry.createdAt)}
+                </div>
               </div>
             ))}
           </div>
