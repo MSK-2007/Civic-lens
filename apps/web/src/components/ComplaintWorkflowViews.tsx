@@ -27,8 +27,12 @@ import {
 } from '@civiclens/design-system';
 import { createApiClient } from '@civiclens/api-client';
 import { createBrowserSupabaseClient } from '@civiclens/shared/supabase-browser';
+import { CitizenAiPrecheckPanel, ComplaintAiTriagePanel } from './AiIntelligencePanels';
 import {
+  computeSlaState,
   DEPARTMENT_SEED_DATA,
+  filterEligibleBatchOfficers,
+  formatSlaCountdown,
   getDepartmentByCategory,
   isReasonRequiredForTransition,
 } from '@civiclens/business-logic';
@@ -41,12 +45,15 @@ import {
 import {
   COMPLAINT_PRIORITIES,
   COMPLAINT_STATUSES,
+  SLA_STATES,
   type ComplaintDetail,
   type ComplaintListItem,
   type ComplaintPriority,
   type ComplaintStatus,
   type DepartmentCategory,
+  type OfficerWorkloadSummary,
   type PaginatedResult,
+  type SlaState,
 } from '@civiclens/types';
 
 function statusBadgeVariant(status: ComplaintStatus): BadgeVariant {
@@ -78,6 +85,36 @@ function priorityBadgeVariant(priority: ComplaintPriority): BadgeVariant {
     case 'Low':
     default:
       return 'neutral';
+  }
+}
+
+function slaBadgeVariant(state: SlaState): BadgeVariant {
+  switch (state) {
+    case 'breached':
+      return 'urgent';
+    case 'at_risk':
+    case 'resolved_after_sla':
+      return 'warning';
+    case 'resolved_within_sla':
+      return 'success';
+    case 'on_track':
+    default:
+      return 'neutral';
+  }
+}
+
+function formatSlaOptionLabel(state: SlaState): string {
+  switch (state) {
+    case 'on_track':
+      return 'On Track';
+    case 'at_risk':
+      return 'At Risk';
+    case 'breached':
+      return 'Breached SLA';
+    case 'resolved_within_sla':
+      return 'Resolved Within SLA';
+    case 'resolved_after_sla':
+      return 'Resolved After SLA';
   }
 }
 
@@ -337,6 +374,20 @@ export function ComplaintSubmissionForm({
             />
           </div>
 
+          <CitizenAiPrecheckPanel
+            title={title}
+            description={description}
+            ward={ward}
+            address={address}
+            latitude={latitude}
+            longitude={longitude}
+            currentCategory={category}
+            onApplySuggestedCategory={(nextCategory) => {
+              setCategory(nextCategory);
+              setStatusMessage(`Applied AI-suggested department (${nextCategory}).`);
+            }}
+          />
+
           <div className="swiss-dots space-y-3 border-2 border-[#000000] bg-[#F2F2F2] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#000000] pb-2">
               <div>
@@ -473,6 +524,8 @@ export function ComplaintDirectoryView({
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<ComplaintStatus | 'all'>('all');
   const [priority, setPriority] = useState<ComplaintPriority | 'all'>('all');
+  const [slaStatus, setSlaStatus] = useState<SlaState | 'all'>('all');
+  const [escalatedOnly, setEscalatedOnly] = useState(false);
   const [departmentId, setDepartmentId] = useState<string>(fixedDepartmentId ?? '');
   const [assignedToMe, setAssignedToMe] = useState(false);
   const [unassignedOnly, setUnassignedOnly] = useState(false);
@@ -486,6 +539,15 @@ export function ComplaintDirectoryView({
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<PaginatedResult<ComplaintListItem> | null>(null);
 
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [workloads, setWorkloads] = useState<OfficerWorkloadSummary[]>([]);
+  const [batchAssigneeId, setBatchAssigneeId] = useState('');
+  const [batchNotes, setBatchNotes] = useState('');
+  const [batchSubmitting, setBatchSubmitting] = useState(false);
+  const [batchMessage, setBatchMessage] = useState<string | null>(null);
+  const [batchError, setBatchError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+
   const fetchComplaints = useCallback(async () => {
     const client = createApiClient({ baseUrl: window.location.origin });
     return client.listComplaints({
@@ -494,6 +556,8 @@ export function ComplaintDirectoryView({
       status,
       priority,
       departmentId: fixedDepartmentId || departmentId || undefined,
+      slaStatus,
+      escalatedOnly: escalatedOnly ? true : undefined,
       assignedToMe: assignedToMe ? true : undefined,
       unassignedOnly: unassignedOnly ? true : undefined,
       sortBy,
@@ -504,11 +568,13 @@ export function ComplaintDirectoryView({
   }, [
     assignedToMe,
     departmentId,
+    escalatedOnly,
     fixedDepartmentId,
     mode,
     page,
     priority,
     search,
+    slaStatus,
     sortBy,
     sortOrder,
     status,
@@ -526,6 +592,133 @@ export function ComplaintDirectoryView({
       setLoading(false);
     }
   }, [fetchComplaints]);
+
+  useEffect(() => {
+    if (mode === 'citizen') return;
+    let active = true;
+    const client = createApiClient({ baseUrl: window.location.origin });
+    void client
+      .getOfficerWorkloads({ departmentId: fixedDepartmentId || departmentId || undefined })
+      .then((res) => {
+        if (!active) return;
+        setWorkloads(res.workloads);
+        const firstOfficer = res.workloads[0];
+        if (firstOfficer && !res.workloads.some((w) => w.userId === batchAssigneeId)) {
+          setBatchAssigneeId(firstOfficer.userId);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [batchAssigneeId, departmentId, fixedDepartmentId, mode]);
+
+  const toggleSelection = (complaintId: string) => {
+    setBatchError(null);
+    setBatchMessage(null);
+    setSelectedIds((prev) => {
+      if (prev.includes(complaintId)) {
+        return prev.filter((id) => id !== complaintId);
+      }
+      if (prev.length >= 20) {
+        setBatchError('Batch assignment is limited to 20 complaints per transaction.');
+        return prev;
+      }
+      return [...prev, complaintId];
+    });
+  };
+
+  const handleBatchAssign = async (e: FormEvent) => {
+    e.preventDefault();
+    if (selectedIds.length === 0 || !effectiveBatchAssigneeId) return;
+    setBatchError(null);
+    setBatchMessage(null);
+    setBatchSubmitting(true);
+    try {
+      const client = createApiClient({ baseUrl: window.location.origin });
+      const res = await client.batchAssignComplaints({
+        complaintIds: selectedIds,
+        assigneeId: effectiveBatchAssigneeId,
+        notes: batchNotes.trim() || undefined,
+      });
+      setSelectedIds([]);
+      setBatchNotes('');
+      setBatchMessage(
+        `Atomically assigned ${res.count} complaint(s) in a single PostgreSQL transaction.`,
+      );
+      await loadComplaints();
+    } catch (err) {
+      setBatchError(
+        err instanceof Error ? err.message : 'Batch assignment failed and was rolled back.',
+      );
+    } finally {
+      setBatchSubmitting(false);
+    }
+  };
+
+  const handleExportCsv = async () => {
+    setBatchError(null);
+    setBatchMessage(null);
+    setExporting(true);
+    try {
+      const client = createApiClient({ baseUrl: window.location.origin });
+      const url = client.buildOperationsExportUrl({
+        search: search.trim() || undefined,
+        scope: mode === 'admin' ? 'all' : 'department',
+        status,
+        priority,
+        departmentId: fixedDepartmentId || departmentId || undefined,
+        slaStatus,
+        escalatedOnly: escalatedOnly ? true : undefined,
+        assignedToMe: assignedToMe ? true : undefined,
+        unassignedOnly: unassignedOnly ? true : undefined,
+        sortBy,
+        sortOrder,
+        limit: 1000,
+      });
+      const response = await fetch(url, { method: 'GET', credentials: 'include' });
+      if (!response.ok) {
+        const errPayload = (await response.json().catch(() => null)) as {
+          error?: { message?: string };
+        } | null;
+        throw new Error(errPayload?.error?.message ?? `Export failed (HTTP ${response.status}).`);
+      }
+      const rowCount = response.headers.get('X-Export-Row-Count') ?? '0';
+      const truncated = response.headers.get('X-Export-Truncated') === 'true';
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = objectUrl;
+      anchor.download = `civiclens-complaints-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(objectUrl);
+      setBatchMessage(
+        `Exported ${rowCount} operational row(s) cleanly to CSV${
+          truncated ? ' (capped at 1,000 rows)' : ''
+        }.`,
+      );
+    } catch (err) {
+      setBatchError(err instanceof Error ? err.message : 'CSV export failed.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const selectedItems = (result?.items ?? []).filter((item) =>
+    selectedIds.includes(item.complaint.id),
+  );
+  const selectedDepartmentIds = [
+    ...new Set(selectedItems.map((item) => item.complaint.departmentId)),
+  ];
+  const eligibleBatchOfficers = filterEligibleBatchOfficers(workloads, selectedDepartmentIds);
+  const effectiveBatchAssigneeId = eligibleBatchOfficers.some((w) => w.userId === batchAssigneeId)
+    ? batchAssigneeId
+    : (eligibleBatchOfficers[0]?.userId ?? '');
+  const selectedIncludesReassignment = selectedItems.some((item) =>
+    Boolean(item.complaint.currentAssigneeId),
+  );
 
   useEffect(() => {
     let active = true;
@@ -580,18 +773,31 @@ export function ComplaintDirectoryView({
                   'Live PostgreSQL-backed complaint list with search, filtering, sorting, and pagination.'}
               </CardDescription>
             </div>
-            {showCreateButton ? (
-              <Link
-                href="/citizen/complaints/new"
-                className="cl-focusable cl-mechanical inline-flex min-h-11 items-center border-2 border-[#000000] bg-[#000000] px-5 py-2.5 text-xs font-black tracking-[0.14em] text-[#FFFFFF] uppercase hover:bg-[#FF3000] hover:text-[#000000]"
-              >
-                + Report New Issue
-              </Link>
-            ) : null}
+            <div className="flex flex-wrap items-center gap-2">
+              {mode !== 'citizen' ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  isLoading={exporting}
+                  onClick={() => void handleExportCsv()}
+                >
+                  Export CSV
+                </Button>
+              ) : null}
+              {showCreateButton ? (
+                <Link
+                  href="/citizen/complaints/new"
+                  className="cl-focusable cl-mechanical inline-flex min-h-11 items-center border-2 border-[#000000] bg-[#000000] px-5 py-2.5 text-xs font-black tracking-[0.14em] text-[#FFFFFF] uppercase hover:bg-[#FF3000] hover:text-[#000000]"
+                >
+                  + Report New Issue
+                </Link>
+              ) : null}
+            </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid gap-3 md:grid-cols-4">
+          <div className="grid gap-3 md:grid-cols-5">
             <Input
               label="Search"
               value={search}
@@ -626,6 +832,18 @@ export function ComplaintDirectoryView({
               ]}
             />
             <Select
+              label="SLA Status"
+              value={slaStatus}
+              onChange={(e) => {
+                setSlaStatus(e.target.value as SlaState | 'all');
+                setPage(1);
+              }}
+              options={[
+                { value: 'all', label: 'All SLA states' },
+                ...SLA_STATES.map((st) => ({ value: st, label: formatSlaOptionLabel(st) })),
+              ]}
+            />
+            <Select
               label="Sort Order"
               value={`${sortBy}:${sortOrder}`}
               onChange={(e) => {
@@ -636,9 +854,9 @@ export function ComplaintDirectoryView({
               }}
               options={[
                 { value: 'createdAt:desc', label: 'Newest First' },
-                { value: 'createdAt:asc', label: 'Oldest First' },
                 { value: 'slaDueAt:asc', label: 'SLA Due Soonest' },
                 { value: 'updatedAt:desc', label: 'Recently Updated' },
+                { value: 'createdAt:asc', label: 'Oldest First' },
                 { value: 'status:asc', label: 'Status (A–Z)' },
               ]}
             />
@@ -653,6 +871,7 @@ export function ComplaintDirectoryView({
                     value={departmentId}
                     onChange={(e) => {
                       setDepartmentId(e.target.value);
+                      setSelectedIds([]);
                       setPage(1);
                     }}
                     options={[
@@ -667,7 +886,7 @@ export function ComplaintDirectoryView({
               ) : null}
 
               <div className="flex flex-wrap items-center gap-4 pb-2 text-sm">
-                <label className="flex items-center gap-2">
+                <label className="flex cursor-pointer items-center gap-2 font-semibold">
                   <input
                     type="checkbox"
                     checked={assignedToMe}
@@ -676,10 +895,11 @@ export function ComplaintDirectoryView({
                       if (e.target.checked) setUnassignedOnly(false);
                       setPage(1);
                     }}
+                    className="h-4 w-4 rounded-none border-2 border-[#000000]"
                   />
                   <span>Assigned to me</span>
                 </label>
-                <label className="flex items-center gap-2">
+                <label className="flex cursor-pointer items-center gap-2 font-semibold">
                   <input
                     type="checkbox"
                     checked={unassignedOnly}
@@ -688,11 +908,104 @@ export function ComplaintDirectoryView({
                       if (e.target.checked) setAssignedToMe(false);
                       setPage(1);
                     }}
+                    className="h-4 w-4 rounded-none border-2 border-[#000000]"
                   />
                   <span>Unassigned only</span>
                 </label>
+                <label className="flex cursor-pointer items-center gap-2 font-semibold">
+                  <input
+                    type="checkbox"
+                    checked={escalatedOnly}
+                    onChange={(e) => {
+                      setEscalatedOnly(e.target.checked);
+                      setPage(1);
+                    }}
+                    className="h-4 w-4 rounded-none border-2 border-[#000000]"
+                  />
+                  <span>Escalated only</span>
+                </label>
               </div>
             </div>
+          ) : null}
+
+          {batchError ? <ErrorState title="Operation Failed" message={batchError} /> : null}
+          {batchMessage ? (
+            <div
+              role="status"
+              className="border-2 border-[#000000] border-l-8 border-l-[#000000] bg-[#F2F2F2] p-3 text-xs font-bold uppercase"
+            >
+              {batchMessage}
+            </div>
+          ) : null}
+
+          {mode !== 'citizen' && selectedIds.length > 0 ? (
+            <form
+              onSubmit={(e) => void handleBatchAssign(e)}
+              className="space-y-3 border-4 border-[#000000] bg-[#F2F2F2] p-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#000000] pb-2">
+                <span className="font-mono text-xs font-black tracking-[0.12em] uppercase">
+                  ATOMIC BATCH ASSIGNMENT // {selectedIds.length} / 20 SELECTED
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedIds([])}
+                  className="font-mono text-[11px] font-black uppercase underline decoration-2 underline-offset-4 hover:bg-[#FF3000]"
+                >
+                  Clear Selection
+                </button>
+              </div>
+              <div className="grid gap-3 md:grid-cols-3">
+                <Select
+                  label="Target Officer (Eligible Across Selected)"
+                  value={effectiveBatchAssigneeId}
+                  onChange={(e) => setBatchAssigneeId(e.target.value)}
+                  options={
+                    eligibleBatchOfficers.length > 0
+                      ? eligibleBatchOfficers.map((w) => ({
+                          value: w.userId,
+                          label: `${w.fullName} (${w.departmentCode}) • ${w.activeCount} active / ${w.overdueCount} overdue`,
+                        }))
+                      : [
+                          {
+                            value: '',
+                            label:
+                              selectedDepartmentIds.length > 1
+                                ? 'No single officer assigned to all selected departments'
+                                : 'No active department officers found',
+                          },
+                        ]
+                  }
+                />
+                <Input
+                  label={
+                    selectedIncludesReassignment
+                      ? 'Reassignment Note (required, min 5 chars)'
+                      : 'Dispatch Notes (optional)'
+                  }
+                  value={batchNotes}
+                  onChange={(e) => setBatchNotes(e.target.value)}
+                  required={selectedIncludesReassignment}
+                  minLength={selectedIncludesReassignment ? 5 : undefined}
+                  placeholder="Instructions for batch dispatch..."
+                />
+                <div className="flex items-end">
+                  <Button
+                    type="submit"
+                    isLoading={batchSubmitting}
+                    disabled={!effectiveBatchAssigneeId || selectedIds.length === 0}
+                  >
+                    Batch Assign ({selectedIds.length})
+                  </Button>
+                </div>
+              </div>
+              {eligibleBatchOfficers.length === 0 && selectedDepartmentIds.length > 1 ? (
+                <p className="border-l-4 border-[#FF3000] bg-[#FFFFFF] px-3 py-1.5 text-xs font-bold text-[#000000]">
+                  Selected complaints span multiple departments without a common assigned officer.
+                  Narrow your selection to one department to batch-assign cleanly.
+                </p>
+              ) : null}
+            </form>
           ) : null}
 
           {loading ? (
@@ -722,50 +1035,77 @@ export function ComplaintDirectoryView({
             <>
               {/* Mobile card representation for narrow viewports (no horizontal clipping) */}
               <div className="space-y-3 md:hidden">
-                {result.items.map((item) => (
-                  <div
-                    key={`mobile-${item.complaint.id}`}
-                    className="border-2 border-[#000000] bg-[#FFFFFF] p-4"
-                  >
-                    <div className="flex items-start justify-between gap-2 border-b-2 border-[#000000] pb-2">
-                      <div className="font-mono text-xs font-black">
-                        {item.complaint.referenceNumber}
+                {result.items.map((item) => {
+                  const slaEval = computeSlaState({
+                    status: item.complaint.status,
+                    createdAt: item.complaint.createdAt,
+                    slaDueAt: item.complaint.slaDueAt,
+                    resolvedAt: item.complaint.resolvedAt,
+                    updatedAt: item.complaint.updatedAt,
+                    slaTargetHours: item.department.slaTargetHours,
+                  });
+                  const escalationLevel = item.complaint.escalationLevel ?? 0;
+                  const canSelect = mode !== 'citizen' && item.complaint.status !== 'Resolved';
+                  const checked = selectedIds.includes(item.complaint.id);
+
+                  return (
+                    <div
+                      key={`mobile-${item.complaint.id}`}
+                      className="border-2 border-[#000000] bg-[#FFFFFF] p-4"
+                    >
+                      <div className="flex items-start justify-between gap-2 border-b-2 border-[#000000] pb-2">
+                        <div className="flex items-center gap-2 font-mono text-xs font-black">
+                          {canSelect ? (
+                            <input
+                              type="checkbox"
+                              aria-label={`Select ${item.complaint.referenceNumber}`}
+                              checked={checked}
+                              onChange={() => toggleSelection(item.complaint.id)}
+                              className="h-5 w-5 rounded-none border-2 border-[#000000]"
+                            />
+                          ) : null}
+                          <span>{item.complaint.referenceNumber}</span>
+                        </div>
+                        <Badge variant="neutral">{item.department.code}</Badge>
                       </div>
-                      <Badge variant="neutral">{item.department.code}</Badge>
+                      <div className="mt-2.5 font-bold text-[#000000]">{item.complaint.title}</div>
+                      <div className="mt-1 text-xs text-[#000000]/75">
+                        {item.complaint.location.address ||
+                          `${item.complaint.location.latitude.toFixed(4)}, ${item.complaint.location.longitude.toFixed(4)}`}
+                      </div>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <Badge variant={statusBadgeVariant(item.complaint.status)}>
+                          {item.complaint.status}
+                        </Badge>
+                        <Badge variant={priorityBadgeVariant(item.complaint.priority)}>
+                          {item.complaint.priority}
+                        </Badge>
+                        <Badge variant={slaBadgeVariant(slaEval.state)}>{slaEval.label}</Badge>
+                        {escalationLevel > 0 ? (
+                          <Badge variant="urgent">ESC L{escalationLevel}</Badge>
+                        ) : null}
+                      </div>
+                      <div className="mt-3 flex items-center justify-between border-t border-[#000000]/20 pt-3">
+                        <span className="font-mono text-[11px] uppercase">
+                          {item.currentAssigneeName ?? 'Unassigned'}
+                        </span>
+                        <Link
+                          href={`${detailBasePath}/${item.complaint.id}`}
+                          className="cl-focusable cl-mechanical inline-flex min-h-11 items-center border-2 border-[#000000] bg-[#000000] px-3.5 py-1.5 text-xs font-bold tracking-[0.12em] text-[#FFFFFF] uppercase hover:bg-[#FF3000] hover:text-[#000000]"
+                        >
+                          Manage →
+                        </Link>
+                      </div>
                     </div>
-                    <div className="mt-2.5 font-bold text-[#000000]">{item.complaint.title}</div>
-                    <div className="mt-1 text-xs text-[#000000]/75">
-                      {item.complaint.location.address ||
-                        `${item.complaint.location.latitude.toFixed(4)}, ${item.complaint.location.longitude.toFixed(4)}`}
-                    </div>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      <Badge variant={statusBadgeVariant(item.complaint.status)}>
-                        {item.complaint.status}
-                      </Badge>
-                      <Badge variant={priorityBadgeVariant(item.complaint.priority)}>
-                        {item.complaint.priority}
-                      </Badge>
-                      {item.isSlaOverdue ? <Badge variant="urgent">SLA Overdue</Badge> : null}
-                    </div>
-                    <div className="mt-3 flex items-center justify-between border-t border-[#000000]/20 pt-3">
-                      <span className="font-mono text-[11px] uppercase">
-                        {item.currentAssigneeName ?? 'Unassigned'}
-                      </span>
-                      <Link
-                        href={`${detailBasePath}/${item.complaint.id}`}
-                        className="cl-focusable cl-mechanical inline-flex min-h-11 items-center border-2 border-[#000000] bg-[#000000] px-3.5 py-1.5 text-xs font-bold tracking-[0.12em] text-[#FFFFFF] uppercase hover:bg-[#FF3000] hover:text-[#000000]"
-                      >
-                        Manage →
-                      </Link>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               <div className="hidden md:block">
                 <Table>
                   <TableHeader>
                     <TableRow>
+                      {mode !== 'citizen' ? <TableHead>Pick</TableHead> : null}
                       <TableHead>Reference</TableHead>
                       <TableHead>Title & Location</TableHead>
                       <TableHead>Department</TableHead>
@@ -776,59 +1116,92 @@ export function ComplaintDirectoryView({
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {result.items.map((item) => (
-                      <TableRow key={item.complaint.id}>
-                        <TableCell className="font-mono text-xs font-black">
-                          {item.complaint.referenceNumber}
-                          <div className="mt-0.5 text-[11px] font-normal text-[#000000]/75">
-                            {formatDateTime(item.complaint.createdAt)}
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="font-bold text-[#000000]">{item.complaint.title}</div>
-                          <div className="text-xs text-[#000000]/75">
-                            {item.complaint.location.address ||
-                              `${item.complaint.location.latitude.toFixed(4)}, ${item.complaint.location.longitude.toFixed(4)}`}
-                            {item.attachmentCount > 0 ? ` • ${item.attachmentCount} file(s)` : ''}
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="neutral">{item.department.code}</Badge>
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={statusBadgeVariant(item.complaint.status)}>
-                            {item.complaint.status}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-col gap-1">
-                            <Badge variant={priorityBadgeVariant(item.complaint.priority)}>
-                              {item.complaint.priority}
-                            </Badge>
-                            {item.isSlaOverdue ? (
-                              <Badge variant="urgent">SLA Overdue</Badge>
-                            ) : (
-                              <span className="font-mono text-[11px] text-[#000000]/75">
-                                Due {formatDateTime(item.complaint.slaDueAt)}
+                    {result.items.map((item) => {
+                      const slaEval = computeSlaState({
+                        status: item.complaint.status,
+                        createdAt: item.complaint.createdAt,
+                        slaDueAt: item.complaint.slaDueAt,
+                        resolvedAt: item.complaint.resolvedAt,
+                        updatedAt: item.complaint.updatedAt,
+                        slaTargetHours: item.department.slaTargetHours,
+                      });
+                      const escalationLevel = item.complaint.escalationLevel ?? 0;
+                      const canSelect = mode !== 'citizen' && item.complaint.status !== 'Resolved';
+                      const checked = selectedIds.includes(item.complaint.id);
+
+                      return (
+                        <TableRow key={item.complaint.id}>
+                          {mode !== 'citizen' ? (
+                            <TableCell>
+                              {canSelect ? (
+                                <input
+                                  type="checkbox"
+                                  aria-label={`Select ${item.complaint.referenceNumber}`}
+                                  checked={checked}
+                                  onChange={() => toggleSelection(item.complaint.id)}
+                                  className="h-5 w-5 cursor-pointer rounded-none border-2 border-[#000000]"
+                                />
+                              ) : (
+                                <span className="font-mono text-[10px] text-[#000000]/40">—</span>
+                              )}
+                            </TableCell>
+                          ) : null}
+                          <TableCell className="font-mono text-xs font-black">
+                            {item.complaint.referenceNumber}
+                            <div className="mt-0.5 text-[11px] font-normal text-[#000000]/75">
+                              {formatDateTime(item.complaint.createdAt)}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="font-bold text-[#000000]">{item.complaint.title}</div>
+                            <div className="text-xs text-[#000000]/75">
+                              {item.complaint.location.address ||
+                                `${item.complaint.location.latitude.toFixed(4)}, ${item.complaint.location.longitude.toFixed(4)}`}
+                              {item.attachmentCount > 0 ? ` • ${item.attachmentCount} file(s)` : ''}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="neutral">{item.department.code}</Badge>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex flex-col gap-1">
+                              <Badge variant={statusBadgeVariant(item.complaint.status)}>
+                                {item.complaint.status}
+                              </Badge>
+                              {escalationLevel > 0 ? (
+                                <Badge variant="urgent">ESC L{escalationLevel}</Badge>
+                              ) : null}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex flex-col gap-1">
+                              <Badge variant={priorityBadgeVariant(item.complaint.priority)}>
+                                {item.complaint.priority}
+                              </Badge>
+                              <Badge variant={slaBadgeVariant(slaEval.state)}>
+                                {slaEval.label}
+                              </Badge>
+                              <span className="font-mono text-[10px] text-[#000000]/75">
+                                {formatSlaCountdown(slaEval)}
                               </span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-xs font-semibold">
+                            {item.currentAssigneeName ?? (
+                              <span className="text-[#000000]/65">Unassigned</span>
                             )}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-xs font-semibold">
-                          {item.currentAssigneeName ?? (
-                            <span className="text-[#000000]/65">Unassigned</span>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <Link
-                            href={`${detailBasePath}/${item.complaint.id}`}
-                            className="cl-focusable font-mono text-xs font-black text-[#000000] uppercase underline decoration-2 underline-offset-4 hover:bg-[#FF3000]"
-                          >
-                            Manage →
-                          </Link>
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                          </TableCell>
+                          <TableCell>
+                            <Link
+                              href={`${detailBasePath}/${item.complaint.id}`}
+                              className="cl-focusable font-mono text-xs font-black text-[#000000] uppercase underline decoration-2 underline-offset-4 hover:bg-[#FF3000]"
+                            >
+                              Manage →
+                            </Link>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </div>
@@ -887,9 +1260,12 @@ export function ComplaintDetailWorkbench({
   const [assignNotes, setAssignNotes] = useState('');
   const [assigning, setAssigning] = useState(false);
 
+  const [escalatePriority, setEscalatePriority] = useState<ComplaintPriority | ''>('');
+  const [escalateReason, setEscalateReason] = useState('');
+  const [escalating, setEscalating] = useState(false);
+
   const [uploading, setUploading] = useState(false);
   const [uploadCaption, setUploadCaption] = useState('');
-  const [isOverdue, setIsOverdue] = useState(false);
 
   const applyDetailState = useCallback((data: ComplaintDetail) => {
     setDetail(data);
@@ -897,11 +1273,7 @@ export function ComplaintDetailWorkbench({
     setSelectedAssigneeId(
       data.activeAssignment?.assigneeId ?? data.assignableOfficers[0]?.userId ?? '',
     );
-    setIsOverdue(
-      data.complaint.status !== 'Resolved' &&
-        Boolean(data.complaint.slaDueAt) &&
-        new Date(data.complaint.slaDueAt!).getTime() < Date.now(),
-    );
+    setEscalatePriority('');
     setError(null);
     setLoading(false);
   }, []);
@@ -1014,6 +1386,30 @@ export function ComplaintDetailWorkbench({
     }
   };
 
+  const handleEscalateComplaint = async (e: FormEvent) => {
+    e.preventDefault();
+    setActionError(null);
+    setActionMsg(null);
+    setEscalating(true);
+    try {
+      const client = createApiClient({ baseUrl: window.location.origin });
+      const { complaint: updated } = await client.escalateComplaint(complaintId, {
+        priority: escalatePriority || undefined,
+        reason: escalateReason.trim(),
+      });
+      setEscalateReason('');
+      setEscalatePriority('');
+      setActionMsg(
+        `Complaint escalated to L${updated.escalationLevel ?? 1} (Priority: ${updated.priority}).`,
+      );
+      await loadDetail();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to escalate complaint.');
+    } finally {
+      setEscalating(false);
+    }
+  };
+
   const handleUploadAttachment = async (fileList: FileList | null) => {
     const file = fileList?.[0];
     if (!file) return;
@@ -1057,6 +1453,18 @@ export function ComplaintDetailWorkbench({
   }
 
   const { complaint, department, reporter, activeAssignment, attachments, statusHistory } = detail;
+  const slaEval = computeSlaState({
+    status: complaint.status,
+    createdAt: complaint.createdAt,
+    slaDueAt: complaint.slaDueAt,
+    resolvedAt: complaint.resolvedAt,
+    updatedAt: complaint.updatedAt,
+    slaTargetHours: department.slaTargetHours,
+  });
+  const escalationLevel = complaint.escalationLevel ?? 0;
+  const isReassignment = Boolean(
+    activeAssignment && selectedAssigneeId && activeAssignment.assigneeId !== selectedAssigneeId,
+  );
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -1071,7 +1479,8 @@ export function ComplaintDetailWorkbench({
           <Badge variant="neutral">{department.code}</Badge>
           <Badge variant={statusBadgeVariant(complaint.status)}>{complaint.status}</Badge>
           <Badge variant={priorityBadgeVariant(complaint.priority)}>{complaint.priority}</Badge>
-          {isOverdue ? <Badge variant="urgent">SLA Overdue</Badge> : null}
+          <Badge variant={slaBadgeVariant(slaEval.state)}>{formatSlaCountdown(slaEval)}</Badge>
+          {escalationLevel > 0 ? <Badge variant="urgent">ESC L{escalationLevel}</Badge> : null}
         </div>
       </div>
 
@@ -1100,6 +1509,18 @@ export function ComplaintDetailWorkbench({
           <p className="whitespace-pre-wrap leading-relaxed text-[#000000]">
             {complaint.description}
           </p>
+
+          {escalationLevel > 0 ? (
+            <div className="border-4 border-[#000000] bg-[#FF3000] p-3.5 text-xs font-black text-[#000000]">
+              <div className="uppercase">
+                ESCALATED LEVEL {escalationLevel}/5 •{' '}
+                {complaint.escalatedAt ? formatDateTime(complaint.escalatedAt) : 'ACTIVE'}
+              </div>
+              {complaint.escalationReason ? (
+                <p className="mt-1 font-medium">{complaint.escalationReason}</p>
+              ) : null}
+            </div>
+          ) : null}
 
           <div className="grid gap-4 border-2 border-[#000000] bg-[#F2F2F2] p-4 sm:grid-cols-3">
             <div>
@@ -1203,24 +1624,102 @@ export function ComplaintDetailWorkbench({
                     onChange={(e) => setSelectedAssigneeId(e.target.value)}
                     options={detail.assignableOfficers.map((off) => ({
                       value: off.userId,
-                      label: `${off.fullName} (${off.role === 'administrator' ? 'Admin' : off.isPrimary ? 'Primary Officer' : 'Officer'})`,
+                      label: `${off.fullName} (${off.role === 'administrator' ? 'Admin' : off.isPrimary ? 'Primary Officer' : 'Officer'}${typeof off.activeCount === 'number' ? ` • ${off.activeCount} active / ${off.overdueCount ?? 0} overdue` : ''})`,
                     }))}
                   />
                   <Input
-                    label="Assignment Notes (optional)"
+                    label={
+                      isReassignment
+                        ? 'Reassignment Reason (required, min 5 chars)'
+                        : 'Assignment Notes (optional)'
+                    }
                     value={assignNotes}
                     onChange={(e) => setAssignNotes(e.target.value)}
-                    placeholder="Instructions for field inspection..."
+                    required={isReassignment}
+                    minLength={isReassignment ? 5 : undefined}
+                    placeholder={
+                      isReassignment
+                        ? 'Explain why workload is transferring...'
+                        : 'Instructions for field inspection...'
+                    }
                   />
                 </div>
                 <Button type="submit" isLoading={assigning}>
-                  Assign Officer
+                  {isReassignment ? 'Reassign Officer' : 'Assign Officer'}
                 </Button>
               </form>
             )}
           </CardContent>
         </Card>
       ) : null}
+
+      {detail.canEscalate
+        ? (() => {
+            const isMaxLevelUnchanged =
+              escalationLevel >= 5 &&
+              (!escalatePriority || escalatePriority === complaint.priority);
+            const escalateDisabled =
+              escalating || escalateReason.trim().length < 10 || isMaxLevelUnchanged;
+            return (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Escalate Complaint & Priority Override</CardTitle>
+                  <CardDescription>
+                    Elevates escalation level ({escalationLevel}/5), writes immutable history +
+                    admin audit metadata, and alerts authorized responders.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <form onSubmit={(e) => void handleEscalateComplaint(e)} className="space-y-4">
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <Select
+                        label="Priority Override"
+                        value={escalatePriority}
+                        onChange={(e) =>
+                          setEscalatePriority(e.target.value as ComplaintPriority | '')
+                        }
+                        options={[
+                          { value: '', label: `Keep Current (${complaint.priority})` },
+                          ...COMPLAINT_PRIORITIES.map((p) => ({ value: p, label: p })),
+                        ]}
+                      />
+                      <Input
+                        label="Escalation Reason (required, min 10 chars)"
+                        value={escalateReason}
+                        onChange={(e) => setEscalateReason(e.target.value)}
+                        required
+                        minLength={10}
+                        placeholder="Detail safety urgency, SLA risk, or escalation justification..."
+                      />
+                    </div>
+                    {isMaxLevelUnchanged ? (
+                      <p className="border-l-4 border-[#FF3000] bg-[#F2F2F2] px-3 py-1.5 text-xs font-bold text-[#000000]">
+                        Maximum escalation level 5/5 reached. Select a different Priority Override
+                        to record another escalation.
+                      </p>
+                    ) : null}
+                    <Button
+                      type="submit"
+                      variant="danger"
+                      isLoading={escalating}
+                      disabled={escalateDisabled}
+                    >
+                      Escalate Complaint
+                    </Button>
+                  </form>
+                </CardContent>
+              </Card>
+            );
+          })()
+        : null}
+
+      <ComplaintAiTriagePanel
+        complaintId={complaintId}
+        portalMode={portalMode}
+        canManageAi={portalMode !== 'citizen'}
+        currentPriority={complaint.priority}
+        onPriorityUpdated={loadDetail}
+      />
 
       <Card>
         <CardHeader>
@@ -1322,32 +1821,53 @@ export function ComplaintDetailWorkbench({
         </CardHeader>
         <CardContent>
           <div className="space-y-3 border-l-4 border-[#000000] pl-4">
-            {statusHistory.map((entry, idx) => (
-              <div
-                key={entry.id}
-                className="flex flex-col gap-1 border-2 border-[#000000] bg-[#F2F2F2] p-3.5 text-xs sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div>
-                  <div className="flex flex-wrap items-center gap-2 font-black tracking-[0.04em] text-[#000000] uppercase">
-                    <span className="border border-[#000000] bg-[#FF3000] px-1.5 py-0.5 font-mono text-[10px]">
-                      {String(idx + 1).padStart(2, '0')}
-                    </span>
-                    <span>
-                      {entry.fromStatus
-                        ? `${entry.fromStatus} → ${entry.toStatus}`
-                        : entry.toStatus}
-                    </span>
+            {statusHistory.map((entry, idx) => {
+              const isEscalation = entry.metadata?.event === 'complaint_escalated';
+              const isReassignment = entry.metadata?.event === 'complaint_reassigned';
+              const isBatch = entry.metadata?.batch === true;
+              return (
+                <div
+                  key={entry.id}
+                  className="flex flex-col gap-1 border-2 border-[#000000] bg-[#F2F2F2] p-3.5 text-xs sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2 font-black tracking-[0.04em] text-[#000000] uppercase">
+                      <span className="border border-[#000000] bg-[#FF3000] px-1.5 py-0.5 font-mono text-[10px]">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <span>
+                        {isEscalation
+                          ? `ESCALATION L${String(entry.metadata?.newEscalationLevel ?? '?')} (${entry.toStatus})`
+                          : isReassignment
+                            ? `REASSIGNED (${entry.toStatus})`
+                            : entry.fromStatus
+                              ? `${entry.fromStatus} → ${entry.toStatus}`
+                              : entry.toStatus}
+                      </span>
+                      {isEscalation &&
+                      entry.metadata?.previousPriority !== entry.metadata?.newPriority ? (
+                        <span className="border border-[#000000] bg-[#000000] px-1.5 py-0.5 font-mono text-[10px] text-[#FFFFFF]">
+                          {String(entry.metadata?.previousPriority)} →{' '}
+                          {String(entry.metadata?.newPriority)}
+                        </span>
+                      ) : null}
+                      {isBatch ? (
+                        <span className="border border-[#000000] bg-[#FFFFFF] px-1.5 py-0.5 font-mono text-[10px]">
+                          BATCH
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="mt-1 font-medium text-[#000000]/80">
+                      By {entry.changedByName} ({entry.changedByRole})
+                      {entry.reason ? ` — ${entry.reason}` : ''}
+                    </div>
                   </div>
-                  <div className="mt-1 font-medium text-[#000000]/80">
-                    By {entry.changedByName} ({entry.changedByRole})
-                    {entry.reason ? ` — ${entry.reason}` : ''}
+                  <div className="font-mono text-[11px] font-bold text-[#000000]/75">
+                    {formatDateTime(entry.createdAt)}
                   </div>
                 </div>
-                <div className="font-mono text-[11px] font-bold text-[#000000]/75">
-                  {formatDateTime(entry.createdAt)}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </CardContent>
       </Card>

@@ -19,7 +19,12 @@ import {
 import { DEPARTMENT_SEED_DATA, getDepartmentBySlug } from '@civiclens/business-logic';
 import { createApiClient } from '@civiclens/api-client';
 import { createBrowserSupabaseClient } from '@civiclens/shared/supabase-browser';
-import { COMPLAINT_STATUSES, type ComplaintListItem, type DepartmentSlug } from '@civiclens/types';
+import {
+  COMPLAINT_STATUSES,
+  type CommandOperationalMetrics,
+  type DepartmentSlug,
+  type OfficerWorkloadSummary,
+} from '@civiclens/types';
 import { NotificationsBellButton } from './NotificationsCenter';
 import { ComplaintDirectoryView } from './ComplaintWorkflowViews';
 
@@ -160,6 +165,16 @@ export function CommandShell({
           href: '/admin/departments',
           active: pathname === '/admin/departments',
         },
+        {
+          label: 'Audit Logs',
+          href: '/admin/audit-logs',
+          active: pathname === '/admin/audit-logs',
+        },
+        {
+          label: 'AI Intelligence',
+          href: '/admin/ai',
+          active: pathname.startsWith('/admin/ai'),
+        },
         { label: 'My Profile', href: '/profile', active: pathname === '/profile' },
         { label: 'Settings', href: '/settings', active: pathname === '/settings' },
       ],
@@ -276,9 +291,9 @@ export function DepartmentDashboardFoundation({ slug }: { slug: DepartmentSlug }
   const deptIndex = DEPARTMENT_SEED_DATA.findIndex((item) => item.slug === slug) + 1;
   const [telemetry, setTelemetry] = useState<{
     loading: boolean;
-    items: ComplaintListItem[];
-    total: number;
-  }>({ loading: true, items: [], total: 0 });
+    metrics: CommandOperationalMetrics | null;
+    workloads: OfficerWorkloadSummary[];
+  }>({ loading: true, metrics: null, workloads: [] });
 
   useEffect(() => {
     if (!dept) return;
@@ -287,19 +302,20 @@ export function DepartmentDashboardFoundation({ slug }: { slug: DepartmentSlug }
     async function loadTelemetry() {
       try {
         const client = createApiClient({ baseUrl: window.location.origin });
-        const result = await client.listComplaints({
-          departmentId: targetDeptId,
-          page: 1,
-          pageSize: 50,
-          sortBy: 'createdAt',
-          sortOrder: 'desc',
-        });
+        const [metrics, workloadRes] = await Promise.all([
+          client.getOperationalMetrics({ departmentId: targetDeptId }),
+          client.getOfficerWorkloads({ departmentId: targetDeptId }),
+        ]);
         if (active) {
-          setTelemetry({ loading: false, items: result.items, total: result.total });
+          setTelemetry({
+            loading: false,
+            metrics,
+            workloads: workloadRes.workloads,
+          });
         }
       } catch {
         if (active) {
-          setTelemetry({ loading: false, items: [], total: 0 });
+          setTelemetry({ loading: false, metrics: null, workloads: [] });
         }
       }
     }
@@ -314,20 +330,17 @@ export function DepartmentDashboardFoundation({ slug }: { slug: DepartmentSlug }
   }
 
   const profile = DEPARTMENT_OPERATIONAL_PROFILES[slug];
-  const openCount = telemetry.items.filter((c) => c.complaint.status !== 'Resolved').length;
-  const unassignedCount = telemetry.items.filter(
-    (c) => !c.complaint.currentAssigneeId && c.complaint.status !== 'Resolved',
-  ).length;
-  const urgentCount = telemetry.items.filter(
-    (c) =>
-      c.complaint.status !== 'Resolved' &&
-      (c.complaint.priority === 'Critical' || c.complaint.priority === 'High'),
-  ).length;
-  const overdueCount = telemetry.items.filter((c) => c.isSlaOverdue).length;
+  const metrics = telemetry.metrics;
+  const openCount = metrics?.open ?? 0;
+  const unassignedCount = metrics?.unassigned ?? 0;
+  const breachedCount = metrics?.breached ?? 0;
+  const atRiskCount = metrics?.atRisk ?? 0;
+  const escalatedCount = metrics?.escalated ?? 0;
+  const urgentCount = (metrics?.byPriority.Critical ?? 0) + (metrics?.byPriority.High ?? 0);
 
   const statusCounts = COMPLAINT_STATUSES.map((status) => ({
     label: status,
-    value: telemetry.items.filter((c) => c.complaint.status === status).length,
+    value: metrics?.byStatus[status] ?? 0,
   }));
   const maxStatusCount = Math.max(1, ...statusCounts.map((s) => s.value));
 
@@ -367,14 +380,19 @@ export function DepartmentDashboardFoundation({ slug }: { slug: DepartmentSlug }
             <Card pattern="grid">
               <CardHeader>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <CardTitle>01 // Live Department Queue Telemetry</CardTitle>
-                  <Badge variant={overdueCount > 0 ? 'urgent' : 'success'}>
-                    {overdueCount > 0 ? `${overdueCount} SLA Overdue` : 'Within SLA'}
-                  </Badge>
+                  <CardTitle>01 // Exact Department Queue & SLA Telemetry</CardTitle>
+                  <div className="flex flex-wrap gap-2">
+                    <Badge variant={breachedCount > 0 ? 'urgent' : 'success'}>
+                      {breachedCount > 0 ? `${breachedCount} SLA Breached` : 'No SLA Breaches'}
+                    </Badge>
+                    {atRiskCount > 0 ? (
+                      <Badge variant="warning">{atRiskCount} At Risk</Badge>
+                    ) : null}
+                  </div>
                 </div>
                 <CardDescription>
-                  Computed directly from live departmental records returned by{' '}
-                  <code className="font-mono text-xs">/api/v1/complaints</code>.
+                  Aggregated directly in PostgreSQL across all records via{' '}
+                  <code className="font-mono text-xs">/api/v1/operations/metrics</code>.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -382,7 +400,7 @@ export function DepartmentDashboardFoundation({ slug }: { slug: DepartmentSlug }
                   <div className="border-2 border-[#000000] bg-[#FFFFFF] p-4">
                     <div className="swiss-label text-[#000000]/75">Total Records</div>
                     <div className="swiss-stat mt-2 text-[#000000]">
-                      {telemetry.loading ? '--' : telemetry.total}
+                      {telemetry.loading ? '--' : (metrics?.total ?? 0)}
                     </div>
                   </div>
                   <div className="border-2 border-[#000000] bg-[#FFFFFF] p-4">
@@ -390,17 +408,26 @@ export function DepartmentDashboardFoundation({ slug }: { slug: DepartmentSlug }
                     <div className="swiss-stat mt-2 text-[#000000]">
                       {telemetry.loading ? '--' : openCount}
                     </div>
+                    <div className="mt-1 font-mono text-[11px] font-bold text-[#000000]/75 uppercase">
+                      {unassignedCount} UNASSIGNED
+                    </div>
                   </div>
                   <div className="border-2 border-[#000000] bg-[#F2F2F2] p-4">
-                    <div className="swiss-label text-[#000000]">Unassigned</div>
+                    <div className="swiss-label text-[#000000]">Escalated / Urgent</div>
                     <div className="swiss-stat mt-2 text-[#000000]">
-                      {telemetry.loading ? '--' : unassignedCount}
+                      {telemetry.loading ? '--' : escalatedCount}
+                    </div>
+                    <div className="mt-1 font-mono text-[11px] font-bold text-[#000000]/75 uppercase">
+                      {urgentCount} CRIT/HIGH
                     </div>
                   </div>
                   <div className="border-2 border-[#000000] bg-[#FF3000] p-4">
-                    <div className="swiss-label text-[#000000]">Critical / High</div>
+                    <div className="swiss-label text-[#000000]">SLA Breached</div>
                     <div className="swiss-stat mt-2 text-[#000000]">
-                      {telemetry.loading ? '--' : urgentCount}
+                      {telemetry.loading ? '--' : breachedCount}
+                    </div>
+                    <div className="mt-1 font-mono text-[11px] font-black text-[#000000] uppercase">
+                      {atRiskCount} AT RISK
                     </div>
                   </div>
                 </div>
@@ -412,7 +439,7 @@ export function DepartmentDashboardFoundation({ slug }: { slug: DepartmentSlug }
                       Workflow State Distribution ({dept.code})
                     </span>
                     <span className="font-mono text-xs font-bold uppercase">
-                      {telemetry.items.length} SAMPLED
+                      {telemetry.loading ? '--' : `${metrics?.total ?? 0} TOTAL`}
                     </span>
                   </div>
                   <div className="space-y-3">
@@ -443,6 +470,54 @@ export function DepartmentDashboardFoundation({ slug }: { slug: DepartmentSlug }
                     })}
                   </div>
                 </div>
+
+                {/* Live Officer Workload Matrix */}
+                <div className="mt-6 border-2 border-[#000000] bg-[#FFFFFF] p-4">
+                  <div className="mb-3 flex items-center justify-between border-b-2 border-[#000000] pb-2">
+                    <span className="text-xs font-black tracking-[0.14em] uppercase">
+                      02 // Assigned Officer Workloads ({dept.code})
+                    </span>
+                    <span className="font-mono text-xs font-bold uppercase">
+                      {telemetry.workloads.length} ACTIVE OFFICERS
+                    </span>
+                  </div>
+                  {telemetry.loading ? (
+                    <p className="font-mono text-xs font-bold uppercase">Loading officer load...</p>
+                  ) : telemetry.workloads.length === 0 ? (
+                    <p className="bg-[#F2F2F2] p-3 text-xs font-medium text-[#000000]">
+                      No department officers are currently assigned to {dept.name}.
+                    </p>
+                  ) : (
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {telemetry.workloads.map((w) => (
+                        <div
+                          key={w.userId}
+                          className="border-2 border-[#000000] bg-[#F2F2F2] p-3 text-xs"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-black uppercase">{w.fullName}</span>
+                            {w.isPrimary ? <Badge variant="info">Primary</Badge> : null}
+                          </div>
+                          <div className="mt-2 grid grid-cols-3 gap-2 font-mono text-[11px] font-bold uppercase">
+                            <div className="border border-[#000000] bg-[#FFFFFF] p-1.5">
+                              ACTIVE: {w.activeCount}
+                            </div>
+                            <div
+                              className={`border border-[#000000] p-1.5 ${
+                                w.overdueCount > 0 ? 'bg-[#FF3000]' : 'bg-[#FFFFFF]'
+                              }`}
+                            >
+                              OVERDUE: {w.overdueCount}
+                            </div>
+                            <div className="border border-[#000000] bg-[#FFFFFF] p-1.5">
+                              30D DONE: {w.resolved30dCount}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </CardContent>
             </Card>
           </div>
@@ -450,7 +525,7 @@ export function DepartmentDashboardFoundation({ slug }: { slug: DepartmentSlug }
           <div className="space-y-6 lg:col-span-4">
             <Card pattern="diagonal" muted>
               <CardHeader>
-                <CardTitle>02 // Jurisdiction Charter</CardTitle>
+                <CardTitle>03 // Jurisdiction Charter & SLA</CardTitle>
                 <CardDescription>{profile.sectorCode} Specification</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4 text-sm">
@@ -475,10 +550,12 @@ export function DepartmentDashboardFoundation({ slug }: { slug: DepartmentSlug }
                   </div>
                   <div className="border-2 border-[#000000] bg-[#FFFFFF] p-3">
                     <div className="font-mono text-[10px] tracking-[0.16em] text-[#000000]/75 uppercase">
-                      Category
+                      Resolved SLA Rate
                     </div>
-                    <div className="mt-1 truncate font-mono text-xs font-black uppercase">
-                      {dept.category}
+                    <div className="mt-1 font-mono text-xs font-black uppercase">
+                      {telemetry.loading
+                        ? '--'
+                        : `${metrics?.resolvedWithinSla ?? 0} IN / ${metrics?.resolvedAfterSla ?? 0} LATE`}
                     </div>
                   </div>
                 </div>

@@ -6,7 +6,11 @@ import * as Location from 'expo-location';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { DEPARTMENT_SEED_DATA, getDepartmentByCategory } from '@civiclens/business-logic';
 import { createComplaintInputSchema, MAX_ATTACHMENTS_PER_COMPLAINT } from '@civiclens/validation';
-import type { DepartmentCategory } from '@civiclens/types';
+import type {
+  AiClassificationResult,
+  DepartmentCategory,
+  SemanticDuplicateMatch,
+} from '@civiclens/types';
 import {
   ErrorBanner,
   InfoCard,
@@ -34,10 +38,72 @@ export default function SubmitComplaintScreen() {
 
   const [locating, setLocating] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [analyzingAi, setAnalyzingAi] = useState(false);
+  const [aiClassification, setAiClassification] = useState<AiClassificationResult | null>(null);
+  const [aiDuplicates, setAiDuplicates] = useState<SemanticDuplicateMatch[]>([]);
+  const [aiUnavailableMsg, setAiUnavailableMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const selectedDept = getDepartmentByCategory(category);
+  const canRunAiPrecheck = title.trim().length >= 5 && description.trim().length >= 15;
+
+  const handleAnalyzeWithAi = async () => {
+    if (!canRunAiPrecheck) return;
+    setAnalyzingAi(true);
+    setAiUnavailableMsg(null);
+    try {
+      const api = getAndroidApiClient();
+      const latNum = Number(latitude);
+      const lngNum = Number(longitude);
+      const hasCoords =
+        Boolean(latitude.trim() && longitude.trim()) &&
+        Number.isFinite(latNum) &&
+        Number.isFinite(lngNum);
+
+      const [classifyRes, dupRes] = await Promise.allSettled([
+        api.classifyWithAi({
+          title: title.trim(),
+          description: description.trim(),
+          ward: ward.trim() || null,
+          address: address.trim() || null,
+          hasAttachments: attachments.length > 0,
+          persist: false,
+        }),
+        api.checkAiDuplicates({
+          title: title.trim(),
+          description: description.trim(),
+          category,
+          ward: ward.trim() || null,
+          latitude: hasCoords ? latNum : null,
+          longitude: hasCoords ? lngNum : null,
+          threshold: 0.72,
+          limit: 5,
+          persistCandidates: false,
+        }),
+      ]);
+
+      if (classifyRes.status === 'fulfilled') {
+        setAiClassification(classifyRes.value.classification);
+      } else {
+        setAiClassification(null);
+        const reason = classifyRes.reason;
+        setAiUnavailableMsg(
+          reason instanceof Error
+            ? reason.message
+            : 'AI classification is currently unavailable; submit directly below.',
+        );
+      }
+
+      if (dupRes.status === 'fulfilled') {
+        setAiDuplicates(dupRes.value.candidates);
+      } else {
+        setAiDuplicates([]);
+      }
+    } finally {
+      setAnalyzingAi(false);
+    }
+  };
 
   const handleCaptureLocation = async () => {
     setError(null);
@@ -274,6 +340,74 @@ export default function SubmitComplaintScreen() {
         />
       </InfoCard>
 
+      <InfoCard
+        title="2B. AI Pre-Check (Optional Advisory)"
+        description="Suggests routing department and checks for semantic duplicates you filed. Submission works even if AI is offline."
+      >
+        <Pressable
+          onPress={() => void handleAnalyzeWithAi()}
+          disabled={!canRunAiPrecheck || analyzingAi}
+          style={[
+            styles.secondaryButton,
+            (!canRunAiPrecheck || analyzingAi) && styles.disabledButton,
+          ]}
+        >
+          {analyzingAi ? (
+            <ActivityIndicator size="small" color={swissPalette.red} />
+          ) : (
+            <Text style={styles.secondaryButtonText}>Analyze With AI</Text>
+          )}
+        </Pressable>
+
+        {aiUnavailableMsg ? (
+          <View style={styles.aiNoticeBox}>
+            <Text style={styles.aiNoticeText}>AI UNAVAILABLE: {aiUnavailableMsg}</Text>
+          </View>
+        ) : null}
+
+        {aiClassification ? (
+          <View style={styles.aiBox}>
+            <Text style={styles.aiTitle}>
+              AI ADVISORY: {aiClassification.suggestedDepartmentCode} • Priority:{' '}
+              {aiClassification.suggestedPriority} ({aiClassification.confidenceLabel.toUpperCase()}
+              )
+            </Text>
+            <Text style={styles.aiBody}>{aiClassification.explanation}</Text>
+            <Text style={styles.aiMeta}>{aiClassification.confidenceNote}</Text>
+            {aiClassification.suggestedCategory !== category ? (
+              <Pressable
+                onPress={() => {
+                  setCategory(aiClassification.suggestedCategory);
+                  setStatusMessage(
+                    `Applied AI-suggested department (${aiClassification.suggestedDepartmentCode}).`,
+                  );
+                }}
+                style={styles.secondaryButton}
+              >
+                <Text style={styles.secondaryButtonText}>
+                  Apply {aiClassification.suggestedDepartmentCode}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+
+        {aiDuplicates.map((dup) => (
+          <Pressable
+            key={dup.complaintId}
+            onPress={() => router.push(`/complaints/${dup.complaintId}`)}
+            style={styles.aiDupBox}
+          >
+            <Text style={styles.aiTitle}>
+              {dup.relationshipKind.toUpperCase()} • {dup.referenceNumber} (
+              {(dup.similarityScore * 100).toFixed(1)}%)
+            </Text>
+            <Text style={styles.aiBody}>{dup.title}</Text>
+            <Text style={styles.aiMeta}>{dup.explanation}</Text>
+          </Pressable>
+        ))}
+      </InfoCard>
+
       <InfoCard title="3. GPS Geolocation">
         <Pressable
           onPress={() => void handleCaptureLocation()}
@@ -391,4 +525,41 @@ const styles = StyleSheet.create({
   primaryButton: { ...swissStyles.primaryButton, marginBottom: 24 },
   disabledButton: swissStyles.buttonDisabled,
   primaryButtonText: swissStyles.primaryButtonText,
+  aiBox: {
+    borderWidth: 2,
+    borderColor: swissPalette.black,
+    backgroundColor: swissPalette.muted,
+    padding: 10,
+    gap: 6,
+  },
+  aiDupBox: {
+    borderWidth: 2,
+    borderColor: swissPalette.black,
+    borderLeftWidth: 6,
+    borderLeftColor: swissPalette.red,
+    backgroundColor: swissPalette.white,
+    padding: 10,
+    gap: 4,
+  },
+  aiNoticeBox: {
+    borderWidth: 2,
+    borderColor: swissPalette.black,
+    borderLeftWidth: 6,
+    borderLeftColor: swissPalette.red,
+    backgroundColor: swissPalette.muted,
+    padding: 10,
+  },
+  aiNoticeText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: swissPalette.black,
+  },
+  aiTitle: {
+    fontSize: 11,
+    fontWeight: '900',
+    color: swissPalette.black,
+    textTransform: 'uppercase',
+  },
+  aiBody: { fontSize: 12, fontWeight: '500', color: swissPalette.black },
+  aiMeta: { fontSize: 11, fontWeight: '600', color: swissPalette.black },
 });

@@ -1,22 +1,37 @@
 import type {
   AdminAuditLog,
   AdminUserSummary,
+  AiClassificationResult,
+  AiGovernanceOverview,
+  AiPriorityResult,
+  AiProcessingStatus,
+  AiRecommendationRecord,
+  AiRecommendationType,
+  AiReviewStatus,
   ApiErrorCode,
   ApiErrorDetail,
   ApiResponse,
   AssignmentDetail,
   AttachmentWithUrl,
+  BatchAssignResult,
+  CommandOperationalMetrics,
   Complaint,
   ComplaintDetail,
+  ComplaintEmbeddingStatus,
   ComplaintListItem,
   ComplaintPriority,
+  ComplaintRelationshipKind,
+  ComplaintRelationshipRecord,
   ComplaintStatus,
   Department,
   DepartmentCategory,
   GeoLocation,
   NotificationsFeedData,
+  OfficerWorkloadSummary,
   PaginatedResult,
   Permission,
+  SemanticDuplicateMatch,
+  SlaState,
   User,
   UserDepartmentMembership,
   UserRole,
@@ -28,8 +43,17 @@ import {
   adminUpdateAssignmentStatusSchema,
   adminUpdateUserRoleSchema,
   adminUpdateUserStatusSchema,
+  aiClassifyRequestSchema,
+  aiDuplicatesRequestSchema,
+  aiPriorityRequestSchema,
+  aiRecommendationRegenerateSchema,
+  aiRecommendationReviewSchema,
+  aiRelatedRequestSchema,
+  aiRelationshipUpsertSchema,
   assignComplaintInputSchema,
   attachmentUploadIntentSchema,
+  batchAssignInputSchema,
+  complaintEscalateInputSchema,
   createComplaintInputSchema,
   finalizeAttachmentInputSchema,
   updateComplaintStatusInputSchema,
@@ -54,6 +78,10 @@ export interface HealthCheckData {
     ai: {
       configured: boolean;
       liveInferenceEnabled: boolean;
+      model?: string;
+      embeddingModel?: string;
+      embeddingDimensions?: number;
+      embeddingCompatible?: boolean;
       message: string;
     };
   };
@@ -317,10 +345,14 @@ export class CivicLensApiClient {
   }
 
   public listAuditLogs(params?: {
+    action?: string;
+    actorId?: string;
     page?: number;
     pageSize?: number;
   }): Promise<PaginatedResult<AdminAuditLog>> {
     const query = new URLSearchParams();
+    if (params?.action) query.set('action', params.action);
+    if (params?.actorId) query.set('actorId', params.actorId);
     if (params?.page) query.set('page', String(params.page));
     if (params?.pageSize) query.set('pageSize', String(params.pageSize));
     const qs = query.toString();
@@ -347,6 +379,8 @@ export class CivicLensApiClient {
     priority?: ComplaintPriority | 'all';
     departmentId?: string;
     category?: DepartmentCategory;
+    slaStatus?: SlaState | 'all';
+    escalatedOnly?: boolean;
     assignedToMe?: boolean;
     unassignedOnly?: boolean;
     dateFrom?: string;
@@ -363,6 +397,10 @@ export class CivicLensApiClient {
     if (params?.priority) query.set('priority', params.priority);
     if (params?.departmentId) query.set('departmentId', params.departmentId);
     if (params?.category) query.set('category', params.category);
+    if (params?.slaStatus) query.set('slaStatus', params.slaStatus);
+    if (params?.escalatedOnly !== undefined) {
+      query.set('escalatedOnly', String(params.escalatedOnly));
+    }
     if (params?.assignedToMe !== undefined) query.set('assignedToMe', String(params.assignedToMe));
     if (params?.unassignedOnly !== undefined) {
       query.set('unassignedOnly', String(params.unassignedOnly));
@@ -412,6 +450,93 @@ export class CivicLensApiClient {
         body: JSON.stringify(validated),
       },
     );
+  }
+
+  public batchAssignComplaints(input: {
+    complaintIds: string[];
+    assigneeId: string;
+    notes?: string;
+  }): Promise<BatchAssignResult> {
+    const validated = batchAssignInputSchema.parse(input);
+    return this.request<BatchAssignResult>('/api/v1/complaints/batch-assign', {
+      method: 'POST',
+      body: JSON.stringify(validated),
+    });
+  }
+
+  public escalateComplaint(
+    complaintId: string,
+    input: { priority?: ComplaintPriority; reason: string },
+  ): Promise<{ complaint: Complaint }> {
+    const validated = complaintEscalateInputSchema.parse(input);
+    return this.request<{ complaint: Complaint }>(
+      `/api/v1/complaints/${encodeURIComponent(complaintId)}/escalate`,
+      {
+        method: 'POST',
+        body: JSON.stringify(validated),
+      },
+    );
+  }
+
+  public getOperationalMetrics(params?: {
+    departmentId?: string;
+  }): Promise<CommandOperationalMetrics> {
+    const query = new URLSearchParams();
+    if (params?.departmentId) query.set('departmentId', params.departmentId);
+    const qs = query.toString();
+    return this.request<CommandOperationalMetrics>(
+      `/api/v1/operations/metrics${qs ? `?${qs}` : ''}`,
+      { method: 'GET' },
+    );
+  }
+
+  public getOfficerWorkloads(params?: {
+    departmentId?: string;
+  }): Promise<{ workloads: OfficerWorkloadSummary[] }> {
+    const query = new URLSearchParams();
+    if (params?.departmentId) query.set('departmentId', params.departmentId);
+    const qs = query.toString();
+    return this.request<{ workloads: OfficerWorkloadSummary[] }>(
+      `/api/v1/operations/workloads${qs ? `?${qs}` : ''}`,
+      { method: 'GET' },
+    );
+  }
+
+  public buildOperationsExportUrl(params?: {
+    search?: string;
+    scope?: 'auto' | 'mine' | 'department' | 'all';
+    status?: ComplaintStatus | 'all';
+    priority?: ComplaintPriority | 'all';
+    departmentId?: string;
+    category?: DepartmentCategory;
+    slaStatus?: SlaState | 'all';
+    escalatedOnly?: boolean;
+    assignedToMe?: boolean;
+    unassignedOnly?: boolean;
+    sortBy?: 'createdAt' | 'updatedAt' | 'priority' | 'slaDueAt' | 'status';
+    sortOrder?: 'asc' | 'desc';
+    limit?: number;
+  }): string {
+    const query = new URLSearchParams();
+    if (params?.search) query.set('search', params.search);
+    if (params?.scope) query.set('scope', params.scope);
+    if (params?.status) query.set('status', params.status);
+    if (params?.priority) query.set('priority', params.priority);
+    if (params?.departmentId) query.set('departmentId', params.departmentId);
+    if (params?.category) query.set('category', params.category);
+    if (params?.slaStatus) query.set('slaStatus', params.slaStatus);
+    if (params?.escalatedOnly !== undefined) {
+      query.set('escalatedOnly', String(params.escalatedOnly));
+    }
+    if (params?.assignedToMe !== undefined) query.set('assignedToMe', String(params.assignedToMe));
+    if (params?.unassignedOnly !== undefined) {
+      query.set('unassignedOnly', String(params.unassignedOnly));
+    }
+    if (params?.sortBy) query.set('sortBy', params.sortBy);
+    if (params?.sortOrder) query.set('sortOrder', params.sortOrder);
+    if (params?.limit) query.set('limit', String(params.limit));
+    const qs = query.toString();
+    return `${this.baseUrl}/api/v1/operations/export${qs ? `?${qs}` : ''}`;
   }
 
   public createAttachmentUploadUrl(
@@ -498,6 +623,161 @@ export class CivicLensApiClient {
   public markAllNotificationsRead(): Promise<{ updatedCount: number }> {
     return this.request<{ updatedCount: number }>('/api/v1/notifications/read-all', {
       method: 'POST',
+    });
+  }
+
+  public classifyWithAi(input: {
+    complaintId?: string;
+    title: string;
+    description: string;
+    ward?: string | null;
+    address?: string | null;
+    hasAttachments?: boolean;
+    persist?: boolean;
+  }): Promise<{ classification: AiClassificationResult }> {
+    const validated = aiClassifyRequestSchema.parse(input);
+    return this.request<{ classification: AiClassificationResult }>('/api/v1/ai/classify', {
+      method: 'POST',
+      body: JSON.stringify(validated),
+    });
+  }
+
+  public recommendPriorityWithAi(input: {
+    complaintId?: string;
+    title?: string;
+    description?: string;
+    category?: DepartmentCategory;
+    affectedPeopleEstimate?: number | null;
+    ward?: string | null;
+    address?: string | null;
+    persist?: boolean;
+  }): Promise<{ recommendation: AiPriorityResult }> {
+    const validated = aiPriorityRequestSchema.parse(input);
+    return this.request<{ recommendation: AiPriorityResult }>('/api/v1/ai/priority', {
+      method: 'POST',
+      body: JSON.stringify(validated),
+    });
+  }
+
+  public checkAiDuplicates(input: {
+    complaintId?: string;
+    title?: string;
+    description?: string;
+    category?: DepartmentCategory;
+    ward?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
+    threshold?: number;
+    limit?: number;
+    persistCandidates?: boolean;
+  }): Promise<{
+    candidates: SemanticDuplicateMatch[];
+    embeddingModel: string;
+    threshold: number;
+  }> {
+    const validated = aiDuplicatesRequestSchema.parse(input);
+    return this.request('/api/v1/ai/duplicates', {
+      method: 'POST',
+      body: JSON.stringify(validated),
+    });
+  }
+
+  public findRelatedComplaints(input: {
+    complaintId: string;
+    threshold?: number;
+    limit?: number;
+  }): Promise<{
+    related: SemanticDuplicateMatch[];
+    embeddingModel: string;
+    threshold: number;
+  }> {
+    const validated = aiRelatedRequestSchema.parse(input);
+    return this.request('/api/v1/ai/related', {
+      method: 'POST',
+      body: JSON.stringify(validated),
+    });
+  }
+
+  public getComplaintAiInsights(complaintId: string): Promise<{
+    recommendations: AiRecommendationRecord[];
+    embeddingStatus: ComplaintEmbeddingStatus | null;
+    relationships: ComplaintRelationshipRecord[];
+    aiStatus: AiGovernanceOverview['aiStatus'];
+  }> {
+    const query = new URLSearchParams({ complaintId });
+    return this.request(`/api/v1/ai/recommendations?${query.toString()}`, { method: 'GET' });
+  }
+
+  public listAiRecommendations(params?: {
+    recommendationType?: AiRecommendationType | 'all';
+    reviewStatus?: AiReviewStatus | 'all';
+    status?: AiProcessingStatus | 'all';
+    page?: number;
+    pageSize?: number;
+  }): Promise<PaginatedResult<AiRecommendationRecord>> {
+    const query = new URLSearchParams();
+    if (params?.recommendationType) query.set('recommendationType', params.recommendationType);
+    if (params?.reviewStatus) query.set('reviewStatus', params.reviewStatus);
+    if (params?.status) query.set('status', params.status);
+    if (params?.page) query.set('page', String(params.page));
+    if (params?.pageSize) query.set('pageSize', String(params.pageSize));
+    const qs = query.toString();
+    return this.request(`/api/v1/ai/recommendations${qs ? `?${qs}` : ''}`, { method: 'GET' });
+  }
+
+  public getAiGovernanceOverview(): Promise<AiGovernanceOverview> {
+    return this.request<AiGovernanceOverview>('/api/v1/ai/recommendations?overview=true', {
+      method: 'GET',
+    });
+  }
+
+  public reviewAiRecommendation(
+    recommendationId: string,
+    input: {
+      decision: 'accepted' | 'rejected' | 'overridden';
+      overrideReason?: string;
+      applyPriority?: boolean;
+      overridePriority?: ComplaintPriority;
+    },
+  ): Promise<{ recommendation: AiRecommendationRecord }> {
+    const validated = aiRecommendationReviewSchema.parse(input);
+    return this.request<{ recommendation: AiRecommendationRecord }>(
+      `/api/v1/ai/recommendations/${encodeURIComponent(recommendationId)}/review`,
+      {
+        method: 'POST',
+        body: JSON.stringify(validated),
+      },
+    );
+  }
+
+  public regenerateAiRecommendation(
+    recommendationId: string,
+    input?: { refreshEmbedding?: boolean },
+  ): Promise<{
+    recommendation: AiRecommendationRecord;
+    embeddingStatus?: string;
+  }> {
+    const validated = aiRecommendationRegenerateSchema.parse(input ?? {});
+    return this.request(
+      `/api/v1/ai/recommendations/${encodeURIComponent(recommendationId)}/regenerate`,
+      {
+        method: 'POST',
+        body: JSON.stringify(validated),
+      },
+    );
+  }
+
+  public upsertComplaintRelationship(input: {
+    sourceComplaintId: string;
+    targetComplaintId: string;
+    relationshipKind: ComplaintRelationshipKind;
+    reviewStatus?: 'accepted' | 'rejected' | 'overridden';
+    reviewNotes?: string;
+  }): Promise<{ relationship: ComplaintRelationshipRecord }> {
+    const validated = aiRelationshipUpsertSchema.parse(input);
+    return this.request('/api/v1/ai/relationships', {
+      method: 'POST',
+      body: JSON.stringify(validated),
     });
   }
 }

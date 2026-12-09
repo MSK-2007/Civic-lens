@@ -7,6 +7,12 @@ import {
   withApiHandler,
 } from '@/lib/api-handler';
 import {
+  generateAndPersistComplaintEmbedding,
+  getServerGeminiProvider,
+  loadActiveDepartmentsForAi,
+  runClassificationWithPersistence,
+} from '@/lib/ai-server';
+import {
   listComplaintsScoped,
   mapComplaintRow,
   mapDepartmentRow,
@@ -28,6 +34,8 @@ export const GET = withApiHandler(async ({ request }) => {
     priority: sp.get('priority') ?? undefined,
     departmentId: sp.get('departmentId') ?? undefined,
     category: sp.get('category') ?? undefined,
+    slaStatus: sp.get('slaStatus') ?? undefined,
+    escalatedOnly: sp.get('escalatedOnly') ?? undefined,
     assignedToMe: sp.get('assignedToMe') ?? undefined,
     unassignedOnly: sp.get('unassignedOnly') ?? undefined,
     dateFrom: sp.get('dateFrom') ?? undefined,
@@ -88,11 +96,54 @@ export const POST = withApiHandler(async ({ request, requestId }) => {
     departmentCode: deptRow.code,
   });
 
+  // Non-blocking Phase 05 AI enrichment: AI outages or missing configuration must never
+  // interrupt complaint submission.
+  let aiEmbeddingStatus: 'ready' | 'failed' | 'unconfigured' = 'unconfigured';
+  const aiProvider = getServerGeminiProvider();
+  if (aiProvider.isConfigured()) {
+    try {
+      const embedOutcome = await generateAndPersistComplaintEmbedding({
+        supabase,
+        provider: aiProvider,
+        complaint: {
+          id: createdRow.id,
+          title: createdRow.title,
+          description: createdRow.description,
+          category: createdRow.category,
+          ward: createdRow.ward,
+          departmentCode: deptRow.code,
+        },
+      });
+      aiEmbeddingStatus = embedOutcome.ok ? 'ready' : 'failed';
+
+      const activeDepts = await loadActiveDepartmentsForAi(supabase).catch(() => [
+        mapDepartmentRow(deptRow),
+      ]);
+      await runClassificationWithPersistence({
+        supabase,
+        provider: aiProvider,
+        departments: activeDepts,
+        input: {
+          complaintId: createdRow.id,
+          title: createdRow.title,
+          description: createdRow.description,
+          ward: createdRow.ward,
+          address: createdRow.address,
+          hasAttachments: false,
+        },
+        persist: true,
+      }).catch(() => undefined);
+    } catch {
+      aiEmbeddingStatus = 'failed';
+    }
+  }
+
   return {
     status: 201,
     data: {
       complaint: mapComplaintRow(createdRow),
       department: mapDepartmentRow(deptRow),
+      aiEmbeddingStatus,
     },
   };
 });

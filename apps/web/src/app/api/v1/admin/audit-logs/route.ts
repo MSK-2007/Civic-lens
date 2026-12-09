@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { adminAuditLogsQuerySchema } from '@civiclens/validation';
 import type { AdminAuditLog, PaginatedResult } from '@civiclens/types';
 import { AppApiError } from '@civiclens/shared';
 import { createAdminSupabaseClient } from '@civiclens/shared/supabase-server';
@@ -6,18 +6,15 @@ import { assertPermission, requireAuthenticatedUser, withApiHandler } from '@/li
 
 export const dynamic = 'force-dynamic';
 
-const querySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
-  pageSize: z.coerce.number().int().min(1).max(100).default(25),
-});
-
 export const GET = withApiHandler(
   async ({ request }): Promise<{ data: PaginatedResult<AdminAuditLog> }> => {
     const { authContext } = await requireAuthenticatedUser(request);
     assertPermission(authContext, 'admin:audit_read');
 
     const sp = request.nextUrl.searchParams;
-    const { page, pageSize } = querySchema.parse({
+    const { action, actorId, page, pageSize } = adminAuditLogsQuerySchema.parse({
+      action: sp.get('action') ?? undefined,
+      actorId: sp.get('actorId') ?? undefined,
       page: sp.get('page') ?? undefined,
       pageSize: sp.get('pageSize') ?? undefined,
     });
@@ -26,12 +23,21 @@ export const GET = withApiHandler(
     const from = (page - 1) * pageSize;
     const to = from + pageSize - 1;
 
-    const { data, count, error } = await admin
+    let query = admin
       .from('admin_audit_logs')
       .select(
         'id, actor_id, actor_role, action, target_user_id, target_department_id, metadata, ip_address, user_agent, created_at',
         { count: 'exact' },
-      )
+      );
+
+    if (action) {
+      query = query.ilike('action', `%${action.replace(/[,%*()]/g, '')}%`);
+    }
+    if (actorId) {
+      query = query.eq('actor_id', actorId);
+    }
+
+    const { data, count, error } = await query
       .order('created_at', { ascending: false })
       .range(from, to);
 

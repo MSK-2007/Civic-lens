@@ -21,7 +21,18 @@ export const NOTIFICATION_TYPES = [
   'complaint_assigned',
   'complaint_status_changed',
   'complaint_reopened',
+  'complaint_escalated',
 ] as const;
+
+export const SLA_STATES = [
+  'on_track',
+  'at_risk',
+  'breached',
+  'resolved_within_sla',
+  'resolved_after_sla',
+] as const;
+
+export type SlaState = (typeof SLA_STATES)[number];
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -58,6 +69,9 @@ export interface Complaint {
   location: GeoLocation;
   currentAssigneeId?: string | null;
   slaDueAt?: string;
+  escalatedAt?: string | null;
+  escalationLevel?: number;
+  escalationReason?: string | null;
   createdAt: string;
   updatedAt: string;
   resolvedAt: string | null;
@@ -120,6 +134,7 @@ export interface StatusHistory {
 export interface StatusHistoryEntry extends StatusHistory {
   changedByName: string;
   changedByRole: string;
+  metadata?: Record<string, unknown>;
 }
 
 export interface AssignmentDetail extends Assignment {
@@ -134,6 +149,8 @@ export interface AssignableOfficerSummary {
   email: string;
   isPrimary: boolean;
   role: 'department_officer' | 'administrator';
+  activeCount?: number;
+  overdueCount?: number;
 }
 
 export interface ComplaintListItem {
@@ -143,6 +160,7 @@ export interface ComplaintListItem {
   currentAssigneeName: string | null;
   attachmentCount: number;
   isSlaOverdue: boolean;
+  slaState?: SlaState;
 }
 
 export interface ComplaintDetail {
@@ -161,7 +179,60 @@ export interface ComplaintDetail {
   assignableOfficers: AssignableOfficerSummary[];
   allowedNextStatuses: ComplaintStatus[];
   canAssign: boolean;
+  canEscalate?: boolean;
   canUploadAttachment: boolean;
+  slaState?: SlaState;
+}
+
+export interface DepartmentOperationalMetric {
+  departmentId: string;
+  code: string;
+  name: string;
+  slug: string;
+  slaTargetHours: number;
+  total: number;
+  open: number;
+  unassigned: number;
+  onTrack: number;
+  atRisk: number;
+  breached: number;
+  escalated: number;
+  resolvedWithinSla: number;
+  resolvedAfterSla: number;
+}
+
+export interface CommandOperationalMetrics {
+  generatedAt: string;
+  scopedDepartmentId: string | null;
+  total: number;
+  open: number;
+  unassigned: number;
+  onTrack: number;
+  atRisk: number;
+  breached: number;
+  escalated: number;
+  resolvedWithinSla: number;
+  resolvedAfterSla: number;
+  byStatus: Record<ComplaintStatus, number>;
+  byPriority: Record<ComplaintPriority, number>;
+  byDepartment: DepartmentOperationalMetric[];
+}
+
+export interface OfficerWorkloadSummary {
+  userId: string;
+  fullName: string;
+  departmentId: string;
+  departmentCode: string;
+  departmentName: string;
+  isPrimary: boolean;
+  activeCount: number;
+  overdueCount: number;
+  resolved30dCount: number;
+}
+
+export interface BatchAssignResult {
+  assignments: AssignmentDetail[];
+  count: number;
 }
 
 export interface Notification {
@@ -206,4 +277,183 @@ export interface IssueRelationship {
   createdBy: string;
   notes: string | null;
   createdAt: string;
+}
+
+export const AI_RECOMMENDATION_TYPES = ['classification', 'priority', 'duplicate_review'] as const;
+export type AiRecommendationType = (typeof AI_RECOMMENDATION_TYPES)[number];
+
+export const AI_REVIEW_STATUSES = ['pending', 'accepted', 'rejected', 'overridden'] as const;
+export type AiReviewStatus = (typeof AI_REVIEW_STATUSES)[number];
+
+export const AI_PROCESSING_STATUSES = ['ready', 'pending', 'failed'] as const;
+export type AiProcessingStatus = (typeof AI_PROCESSING_STATUSES)[number];
+
+export const COMPLAINT_RELATIONSHIP_TYPES = [
+  'potential_duplicate',
+  'related_incident',
+  'similar_issue',
+  'uncertain',
+] as const;
+export type ComplaintRelationshipKind = (typeof COMPLAINT_RELATIONSHIP_TYPES)[number];
+
+export type AiConfidenceLabel = 'high' | 'moderate' | 'low';
+
+export interface AiClassificationResult {
+  recommendationId?: string;
+  suggestedCategory: DepartmentCategory;
+  suggestedDepartmentId: string;
+  suggestedDepartmentCode: string;
+  suggestedDepartmentName: string;
+  suggestedPriority: ComplaintPriority;
+  priorityScore: number;
+  confidence: number;
+  confidenceLabel: AiConfidenceLabel;
+  confidenceNote: string;
+  explanation: string;
+  keywords: string[];
+  urgencySignals: string[];
+  requiresHumanReview: boolean;
+  promptInjectionDetected?: boolean;
+  modelId: string;
+  generatedAt: string;
+  isAdvisoryOnly: true;
+}
+
+export interface AiPriorityResult {
+  recommendationId?: string;
+  suggestedPriority: ComplaintPriority;
+  priorityScore: number;
+  confidence: number;
+  confidenceLabel: AiConfidenceLabel;
+  confidenceNote: string;
+  explanation: string;
+  supportingEvidence: string[];
+  requiresHumanReview: boolean;
+  promptInjectionDetected?: boolean;
+  modelId: string;
+  generatedAt: string;
+  isAdvisoryOnly: true;
+}
+
+export interface SemanticDuplicateMatch {
+  complaintId: string;
+  referenceNumber: string;
+  title: string;
+  status: ComplaintStatus;
+  priority: ComplaintPriority;
+  departmentId: string;
+  departmentCode: string;
+  departmentName: string;
+  category: DepartmentCategory;
+  ward: string | null;
+  createdAt: string;
+  similarityScore: number;
+  distanceMeters: number | null;
+  relationshipKind: ComplaintRelationshipKind;
+  explanation: string;
+  canOpenComplaint: boolean;
+  detailHref: string | null;
+}
+
+export interface AiRecommendationRecord {
+  id: string;
+  complaintId: string;
+  complaintReferenceNumber?: string;
+  complaintTitle?: string;
+  departmentId?: string;
+  recommendationType: AiRecommendationType;
+  modelIdentifier: string;
+  promptVersion: string;
+  status: AiProcessingStatus;
+  suggestedCategory: DepartmentCategory | null;
+  suggestedDepartmentId: string | null;
+  suggestedPriority: ComplaintPriority | null;
+  priorityScore: number | null;
+  confidence: number | null;
+  confidenceLabel: AiConfidenceLabel | null;
+  explanation: string;
+  supportingEvidence: string[];
+  keywords: string[];
+  requiresHumanReview: boolean;
+  reviewStatus: AiReviewStatus;
+  reviewedBy: string | null;
+  reviewedByName?: string | null;
+  reviewedAt: string | null;
+  overrideReason: string | null;
+  errorMessage: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ComplaintEmbeddingStatus {
+  complaintId: string;
+  embeddingModel: string;
+  embeddingVersion: string;
+  dimensions: number;
+  status: AiProcessingStatus;
+  attemptCount: number;
+  lastError: string | null;
+  generatedAt: string;
+  updatedAt: string;
+}
+
+export interface ComplaintRelationshipRecord {
+  id: string;
+  sourceComplaintId: string;
+  targetComplaintId: string;
+  targetReferenceNumber?: string;
+  targetTitle?: string;
+  targetStatus?: ComplaintStatus;
+  targetDepartmentCode?: string;
+  relationshipKind: ComplaintRelationshipKind;
+  similarityScore: number | null;
+  distanceMeters: number | null;
+  explanation: string;
+  modelIdentifier: string | null;
+  reviewStatus: AiReviewStatus;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  reviewNotes: string | null;
+  createdAt: string;
+}
+
+export interface AiGovernanceOverview {
+  generatedAt: string;
+  aiStatus: {
+    configured: boolean;
+    model: string;
+    embeddingModel: string;
+    embeddingDimensions: number;
+    embeddingCompatible: boolean;
+    message: string;
+  };
+  recommendations: {
+    total: number;
+    ready: number;
+    failed: number;
+    pendingReview: number;
+    accepted: number;
+    rejected: number;
+    overridden: number;
+  };
+  embeddings: {
+    totalEmbeddings: number;
+    ready: number;
+    pending: number;
+    failed: number;
+  };
+  relationships: {
+    totalLinks: number;
+    potentialDuplicates: number;
+    pendingDuplicateReviews: number;
+    acceptedLinks: number;
+  };
+  recentFailures: Array<{
+    complaintId: string;
+    referenceNumber: string;
+    source: string;
+    modelIdentifier: string;
+    errorMessage: string;
+    updatedAt: string;
+  }>;
 }

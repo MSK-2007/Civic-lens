@@ -51,7 +51,7 @@ export const serverEnvSchema = publicWebEnvSchema.extend({
   ),
   GEMINI_API_KEY: z.string().trim().optional(),
   GEMINI_MODEL: z.string().trim().min(1).default('gemini-2.5-flash'),
-  GEMINI_EMBEDDING_MODEL: z.string().trim().min(1).default('text-embedding-004'),
+  GEMINI_EMBEDDING_MODEL: z.string().trim().min(1).default('gemini-embedding-001'),
 });
 
 export const expoEnvSchema = z.object({

@@ -22,18 +22,18 @@ All applications and tooling share [load-root-env.cjs](file:///c:/Manish/Civic%2
 
 ## 3. Environment Variables Reference
 
-| Variable                        | Section              | Required | Scope                    | Consumed By                                                                     |
-| ------------------------------- | -------------------- | -------- | ------------------------ | ------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_APP_URL`           | Shared App           | Yes      | Public (Web)             | `apps/web`, `packages/validation`, Playwright                                   |
-| `EXPO_PUBLIC_API_URL`           | Shared App           | Yes      | Public (Android)         | `apps/android`, `packages/validation`, `packages/api-client`                    |
-| `NEXT_PUBLIC_SUPABASE_URL`      | Supabase Public      | Yes      | Public (Web)             | `apps/web`, `packages/shared`, `packages/validation`, `bootstrap-admin.mjs`     |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase Public      | Yes      | Public (Web)             | `apps/web`, `packages/shared`, `packages/validation`                            |
-| `EXPO_PUBLIC_SUPABASE_URL`      | Supabase Public      | Yes      | Public (Android)         | `apps/android`, `packages/shared/supabase-native`, `packages/validation`        |
-| `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Supabase Public      | Yes      | Public (Android)         | `apps/android`, `packages/shared/supabase-native`, `packages/validation`        |
-| `SUPABASE_SERVICE_ROLE_KEY`     | Supabase Server-Only | Yes      | **SECRET (Server-Only)** | `apps/web` API routes, `packages/shared/supabase-server`, `bootstrap-admin.mjs` |
-| `GEMINI_API_KEY`                | Gemini AI            | Phase 05 | **SECRET (Server-Only)** | `apps/web` API routes, `packages/shared/ai`, `packages/validation`              |
-| `GEMINI_MODEL`                  | Gemini AI            | Optional | Server-Only              | `packages/shared/ai`, `packages/validation` (default `gemini-2.5-flash`)        |
-| `GEMINI_EMBEDDING_MODEL`        | Gemini AI            | Optional | Server-Only              | `packages/shared/ai`, `packages/validation` (default `text-embedding-004`)      |
+| Variable                        | Section              | Required | Scope                    | Consumed By                                                                                                                                                                                        |
+| ------------------------------- | -------------------- | -------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_APP_URL`           | Shared App           | Yes      | Public (Web)             | `apps/web`, `packages/validation`, Playwright                                                                                                                                                      |
+| `EXPO_PUBLIC_API_URL`           | Shared App           | Yes      | Public (Android)         | `apps/android`, `packages/validation`, `packages/api-client`                                                                                                                                       |
+| `NEXT_PUBLIC_SUPABASE_URL`      | Supabase Public      | Yes      | Public (Web)             | `apps/web`, `packages/shared`, `packages/validation`, `bootstrap-admin.mjs`                                                                                                                        |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase Public      | Yes      | Public (Web)             | `apps/web`, `packages/shared`, `packages/validation`                                                                                                                                               |
+| `EXPO_PUBLIC_SUPABASE_URL`      | Supabase Public      | Yes      | Public (Android)         | `apps/android`, `packages/shared/supabase-native`, `packages/validation`                                                                                                                           |
+| `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Supabase Public      | Yes      | Public (Android)         | `apps/android`, `packages/shared/supabase-native`, `packages/validation`                                                                                                                           |
+| `SUPABASE_SERVICE_ROLE_KEY`     | Supabase Server-Only | Yes      | **SECRET (Server-Only)** | `apps/web` API routes, `packages/shared/supabase-server`, `bootstrap-admin.mjs`                                                                                                                    |
+| `GEMINI_API_KEY`                | Gemini AI            | Phase 05 | **SECRET (Server-Only)** | `apps/web` API routes, `packages/shared/ai`, `packages/validation`                                                                                                                                 |
+| `GEMINI_MODEL`                  | Gemini AI            | Optional | Server-Only              | `apps/web`, `packages/shared/ai`, `packages/validation` (default `gemini-2.5-flash`)                                                                                                               |
+| `GEMINI_EMBEDDING_MODEL`        | Gemini AI            | Optional | Server-Only              | `apps/web`, `packages/shared/ai`, `packages/validation` (default `gemini-embedding-001`, `768` dims via MRL + L2 normalization; legacy `text-embedding-004` is retired `404` on Gemini API v1beta) |
 
 ## 4. Google OAuth Configuration
 

@@ -99,7 +99,7 @@ export function NotificationsBellButton({
             event: '*',
             schema: 'public',
             table: 'notifications',
-            filter: `user_id=eq.${userId}`,
+            filter: `recipient_id=eq.${userId}`,
           },
           () => {
             if (!cancelled) {

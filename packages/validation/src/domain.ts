@@ -8,6 +8,7 @@ import {
   NOTIFICATION_TYPES,
   ISSUE_RELATIONSHIP_TYPES,
   ASSESSMENT_SOURCES,
+  SLA_STATES,
 } from '@civiclens/types';
 
 export const COMPLAINT_ATTACHMENTS_BUCKET = 'complaint-attachments';
@@ -105,6 +106,7 @@ export const complaintPrioritySchema = z.enum(COMPLAINT_PRIORITIES);
 export const notificationTypeSchema = z.enum(NOTIFICATION_TYPES);
 export const issueRelationshipTypeSchema = z.enum(ISSUE_RELATIONSHIP_TYPES);
 export const assessmentSourceSchema = z.enum(ASSESSMENT_SOURCES);
+export const slaStateSchema = z.enum(SLA_STATES);
 
 export const geoLocationSchema = z.object({
   latitude: z.number().min(-90).max(90),
@@ -126,6 +128,9 @@ export const complaintSchema = z.object({
   location: geoLocationSchema,
   currentAssigneeId: uuidSchema.nullable().optional(),
   slaDueAt: isoDateTimeSchema.optional(),
+  escalatedAt: isoDateTimeSchema.nullable().optional(),
+  escalationLevel: z.number().int().min(0).max(5).optional(),
+  escalationReason: z.string().trim().max(1000).nullable().optional(),
   createdAt: isoDateTimeSchema,
   updatedAt: isoDateTimeSchema,
   resolvedAt: isoDateTimeSchema.nullable(),
@@ -323,6 +328,14 @@ export const complaintListQuerySchema = z.object({
     .default('all'),
   departmentId: uuidSchema.optional(),
   category: departmentCategorySchema.optional(),
+  slaStatus: z
+    .union([slaStateSchema, z.literal('all')])
+    .optional()
+    .default('all'),
+  escalatedOnly: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((v) => v === 'true'),
   assignedToMe: z
     .enum(['true', 'false'])
     .optional()
@@ -364,6 +377,48 @@ export const assignComplaintInputSchema = z
     notes: z.string().trim().max(1000).optional(),
   })
   .strict();
+
+export const complaintEscalateInputSchema = z
+  .object({
+    priority: complaintPrioritySchema.optional(),
+    reason: z
+      .string()
+      .trim()
+      .min(10, 'Escalation reason must be at least 10 characters.')
+      .max(1000, 'Escalation reason must not exceed 1000 characters.'),
+  })
+  .strict();
+
+export const batchAssignInputSchema = z
+  .object({
+    complaintIds: z
+      .array(uuidSchema)
+      .min(1, 'Select at least one complaint to assign.')
+      .max(20, 'Batch assignment is limited to 20 complaints at a time.')
+      .refine((ids) => new Set(ids).size === ids.length, {
+        message: 'Duplicate complaint IDs are not permitted in batch assignment.',
+      }),
+    assigneeId: uuidSchema,
+    notes: z.string().trim().max(1000).optional(),
+  })
+  .strict();
+
+export const operationsScopeQuerySchema = z.object({
+  departmentId: uuidSchema.optional(),
+});
+
+export const operationsExportQuerySchema = complaintListQuerySchema
+  .omit({ page: true, pageSize: true })
+  .extend({
+    limit: z.coerce.number().int().min(1).max(1000).optional().default(1000),
+  });
+
+export const adminAuditLogsQuerySchema = z.object({
+  action: z.string().trim().min(1).max(80).optional(),
+  actorId: uuidSchema.optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(25),
+});
 
 export const allowedAttachmentMimeTypeSchema = z.enum(ALLOWED_ATTACHMENT_MIME_TYPES);
 
@@ -418,3 +473,132 @@ export const notificationsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(20),
 });
+
+export const aiRecommendationTypeSchema = z.enum([
+  'classification',
+  'priority',
+  'duplicate_review',
+]);
+export const aiReviewStatusSchema = z.enum(['pending', 'accepted', 'rejected', 'overridden']);
+export const aiProcessingStatusSchema = z.enum(['ready', 'pending', 'failed']);
+export const complaintRelationshipKindSchema = z.enum([
+  'potential_duplicate',
+  'related_incident',
+  'similar_issue',
+  'uncertain',
+]);
+
+export const aiClassifyRequestSchema = z
+  .object({
+    complaintId: uuidSchema.optional(),
+    title: z.string().trim().min(5, 'Title must be at least 5 characters.').max(160),
+    description: z.string().trim().min(15, 'Description must be at least 15 characters.').max(4000),
+    ward: z.string().trim().max(100).nullable().optional(),
+    address: z.string().trim().max(300).nullable().optional(),
+    hasAttachments: z.boolean().optional().default(false),
+    persist: z.boolean().optional().default(false),
+  })
+  .strict();
+
+export const aiPriorityRequestSchema = z
+  .object({
+    complaintId: uuidSchema.optional(),
+    title: z.string().trim().min(5).max(160).optional(),
+    description: z.string().trim().min(15).max(4000).optional(),
+    category: departmentCategorySchema.optional(),
+    affectedPeopleEstimate: z.number().int().min(1).max(1000000).nullable().optional(),
+    ward: z.string().trim().max(100).nullable().optional(),
+    address: z.string().trim().max(300).nullable().optional(),
+    persist: z.boolean().optional().default(false),
+  })
+  .strict()
+  .refine(
+    (data) => Boolean(data.complaintId || (data.title && data.description)),
+    'Either complaintId or title + description is required.',
+  );
+
+export const aiDuplicatesRequestSchema = z
+  .object({
+    complaintId: uuidSchema.optional(),
+    title: z.string().trim().min(5).max(160).optional(),
+    description: z.string().trim().min(15).max(4000).optional(),
+    category: departmentCategorySchema.optional(),
+    ward: z.string().trim().max(100).nullable().optional(),
+    latitude: z.number().min(-90).max(90).nullable().optional(),
+    longitude: z.number().min(-180).max(180).nullable().optional(),
+    threshold: z.number().min(0.6).max(0.95).optional().default(0.74),
+    limit: z.number().int().min(1).max(12).optional().default(6),
+    persistCandidates: z.boolean().optional().default(false),
+  })
+  .strict()
+  .refine(
+    (data) => Boolean(data.complaintId || (data.title && data.description)),
+    'Either complaintId or title + description is required.',
+  );
+
+export const aiRelatedRequestSchema = z
+  .object({
+    complaintId: uuidSchema,
+    threshold: z.number().min(0.58).max(0.95).optional().default(0.64),
+    limit: z.number().int().min(1).max(15).optional().default(8),
+  })
+  .strict();
+
+export const aiRecommendationListQuerySchema = z.object({
+  complaintId: uuidSchema.optional(),
+  recommendationType: z
+    .union([aiRecommendationTypeSchema, z.literal('all')])
+    .optional()
+    .default('all'),
+  reviewStatus: z
+    .union([aiReviewStatusSchema, z.literal('all')])
+    .optional()
+    .default('all'),
+  status: z
+    .union([aiProcessingStatusSchema, z.literal('all')])
+    .optional()
+    .default('all'),
+  overview: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((v) => v === 'true'),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(20),
+});
+
+export const aiRecommendationReviewSchema = z
+  .object({
+    decision: z.enum(['accepted', 'rejected', 'overridden']),
+    overrideReason: z.string().trim().max(1000).optional(),
+    applyPriority: z.boolean().optional().default(false),
+    overridePriority: complaintPrioritySchema.optional(),
+  })
+  .strict()
+  .refine(
+    (data) =>
+      data.decision === 'accepted' ||
+      Boolean(data.overrideReason && data.overrideReason.trim().length >= 5),
+    {
+      message: 'A reason of at least 5 characters is required when rejecting or overriding AI.',
+      path: ['overrideReason'],
+    },
+  );
+
+export const aiRecommendationRegenerateSchema = z
+  .object({
+    refreshEmbedding: z.boolean().optional().default(true),
+  })
+  .strict();
+
+export const aiRelationshipUpsertSchema = z
+  .object({
+    sourceComplaintId: uuidSchema,
+    targetComplaintId: uuidSchema,
+    relationshipKind: complaintRelationshipKindSchema,
+    reviewStatus: z.enum(['accepted', 'rejected', 'overridden']).default('accepted'),
+    reviewNotes: z.string().trim().max(500).optional(),
+  })
+  .strict()
+  .refine((d) => d.sourceComplaintId !== d.targetComplaintId, {
+    message: 'Source and target complaints must be distinct.',
+  });

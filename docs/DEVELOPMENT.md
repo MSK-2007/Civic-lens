@@ -47,7 +47,7 @@ Or paste both SQL files in order inside the Supabase SQL Editor.
 
 ## 5. Remaining Implementation Roadmap (Phases 02+)
 
-- **Phase 02**: Auth session middleware, role-guarded route enforcement, officer onboarding & department admin tools.
-- **Phase 03**: `complaints`, `attachments`, `status_history`, `assignments` tables, citizen intake forms, Supabase Storage uploads, Realtime subscriptions.
-- **Phase 04**: Department & Central Command operational queues, SLA breach tracking, assignment workflows.
-- **Phase 05**: Live Gemini API integration (`@google/genai`), `priority_assessments`, pgvector embeddings, `duplicate_candidates`, and `issue_relationships`.
+- **Phase 02**: Auth session middleware, role-guarded route enforcement, officer onboarding & department admin tools. (Implemented locally + Phase 02 auth live-verified)
+- **Phase 03**: `complaints`, `attachments`, `status_history`, `assignments` tables, citizen intake forms, Supabase Storage uploads, Realtime subscriptions. (Implemented locally; remote security inspection & live E2E pending final testing campaign)
+- **Phase 04**: Department & Central Command operational queues, authoritative SLA contract (`on_track | at_risk | breached | resolved_within_sla | resolved_after_sla`), complaint escalation with priority override, atomic `batch_assign_complaints`, officer workloads, CSV export, and `/admin/audit-logs`. (Implemented locally; remote migration & live E2E deferred to final testing campaign)
+- **Phase 05**: Live Gemini API integration (`@google/genai`), `priority_assessments`, pgvector embeddings, `duplicate_candidates`, and `issue_relationships`. (Not started)

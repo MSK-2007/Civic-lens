@@ -80,7 +80,17 @@ describe('AI Architecture Foundation', () => {
       }),
     ).rejects.toMatchObject({ code: 'AI_NOT_CONFIGURED' });
 
-    const configured = new GeminiProviderAdapter({ apiKey: 'real-looking-dev-key-123' });
+    const configured = new GeminiProviderAdapter({
+      apiKey: 'real-looking-dev-key-123',
+      transport: {
+        async generateJson() {
+          throw new AIError('AI_PROVIDER_ERROR', 'Simulated provider error', false);
+        },
+        async embedText() {
+          throw new AIError('AI_PROVIDER_ERROR', 'Simulated embedding transport error', false);
+        },
+      },
+    });
     expect(configured.isConfigured()).toBe(true);
     await expect(
       configured.generateEmbedding({ text: 'Flooded underpass near railway station' }),

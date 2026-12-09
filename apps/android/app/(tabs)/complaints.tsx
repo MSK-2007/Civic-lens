@@ -2,26 +2,58 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import {
+  computeSlaState,
+  DEPARTMENT_SEED_DATA,
+  formatSlaCountdown,
+} from '@civiclens/business-logic';
+import {
+  COMPLAINT_PRIORITIES,
   COMPLAINT_STATUSES,
   type ComplaintListItem,
+  type ComplaintPriority,
   type ComplaintStatus,
   type PaginatedResult,
+  type SlaState,
 } from '@civiclens/types';
 import { ErrorBanner, InfoCard, ScreenShell } from '../../src/components/ScreenShell';
 import { useAuth } from '../../src/context/AuthContext';
 import { getAndroidApiClient } from '../../src/lib/api';
 import { swissGeometry, swissPalette, swissStyles } from '../../src/theme/swiss';
 
+const SLA_FILTER_CHIPS: Array<{ value: SlaState | 'all'; label: string }> = [
+  { value: 'all', label: 'ALL SLA' },
+  { value: 'breached', label: 'BREACHED' },
+  { value: 'at_risk', label: 'AT RISK' },
+  { value: 'on_track', label: 'ON TRACK' },
+  { value: 'resolved_within_sla', label: 'IN SLA' },
+  { value: 'resolved_after_sla', label: 'LATE RESOLVED' },
+];
+
 export default function ComplaintsListScreen() {
   const router = useRouter();
-  const { role } = useAuth();
+  const { role, departmentMemberships } = useAuth();
+  const isCommandRole = role === 'department_officer' || role === 'administrator';
+
   const [scope, setScope] = useState<'auto' | 'mine'>('auto');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<ComplaintStatus | 'all'>('all');
+  const [priorityFilter, setPriorityFilter] = useState<ComplaintPriority | 'all'>('all');
+  const [slaFilter, setSlaFilter] = useState<SlaState | 'all'>('all');
+  const [departmentIdFilter, setDepartmentIdFilter] = useState<string>('');
+  const [queueFilter, setQueueFilter] = useState<'all' | 'mine' | 'unassigned' | 'escalated'>(
+    'all',
+  );
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<PaginatedResult<ComplaintListItem> | null>(null);
+
+  const visibleDepartments =
+    role === 'administrator'
+      ? DEPARTMENT_SEED_DATA
+      : DEPARTMENT_SEED_DATA.filter((d) =>
+          departmentMemberships.some((m) => m.isActive && m.departmentId === d.id),
+        );
 
   const loadComplaints = useCallback(async () => {
     setLoading(true);
@@ -31,10 +63,16 @@ export default function ComplaintsListScreen() {
         search: search.trim() || undefined,
         scope,
         status: statusFilter,
+        priority: priorityFilter,
+        slaStatus: slaFilter,
+        departmentId: departmentIdFilter || undefined,
+        assignedToMe: isCommandRole && queueFilter === 'mine' ? true : undefined,
+        unassignedOnly: isCommandRole && queueFilter === 'unassigned' ? true : undefined,
+        escalatedOnly: isCommandRole && queueFilter === 'escalated' ? true : undefined,
         page,
         pageSize: 10,
-        sortBy: 'createdAt',
-        sortOrder: 'desc',
+        sortBy: slaFilter === 'breached' || slaFilter === 'at_risk' ? 'slaDueAt' : 'createdAt',
+        sortOrder: slaFilter === 'breached' || slaFilter === 'at_risk' ? 'asc' : 'desc',
       });
       setResult(data);
       setError(null);
@@ -43,7 +81,17 @@ export default function ComplaintsListScreen() {
     } finally {
       setLoading(false);
     }
-  }, [page, scope, search, statusFilter]);
+  }, [
+    departmentIdFilter,
+    isCommandRole,
+    page,
+    priorityFilter,
+    queueFilter,
+    scope,
+    search,
+    slaFilter,
+    statusFilter,
+  ]);
 
   useEffect(() => {
     void loadComplaints();
@@ -51,10 +99,11 @@ export default function ComplaintsListScreen() {
 
   return (
     <ScreenShell
-      title={role === 'citizen' ? 'My Complaints' : 'Complaints Queue'}
-      subtitle="Live PostgreSQL search, status filtering & tracking"
+      sectionCode={isCommandRole ? 'OPS // QUEUE' : 'CITIZEN // TRACK'}
+      title={role === 'citizen' ? 'My Complaints' : 'Operational Queue'}
+      subtitle="Live PostgreSQL SLA triage, priority, escalation & status filters"
     >
-      {role !== 'citizen' ? (
+      {isCommandRole ? (
         <View style={styles.scopeRow}>
           <Pressable
             onPress={() => {
@@ -81,7 +130,7 @@ export default function ComplaintsListScreen() {
         </View>
       ) : null}
 
-      <InfoCard title="Search & Filter">
+      <InfoCard numberTag="01 // TRIAGE FILTERS" title="Search, SLA & Priority Filters">
         <TextInput
           style={styles.input}
           value={search}
@@ -91,6 +140,116 @@ export default function ComplaintsListScreen() {
           }}
           placeholder="Search reference CL-..., title, ward..."
         />
+
+        {isCommandRole && scope === 'auto' ? (
+          <>
+            <Text style={styles.filterHeader}>QUEUE SLICE</Text>
+            <View style={styles.chipWrap}>
+              {(
+                [
+                  { value: 'all', label: 'All Tickets' },
+                  { value: 'mine', label: 'Assigned To Me' },
+                  { value: 'unassigned', label: 'Unassigned' },
+                  { value: 'escalated', label: 'Escalated' },
+                ] as const
+              ).map((q) => {
+                const active = queueFilter === q.value;
+                return (
+                  <Pressable
+                    key={q.value}
+                    onPress={() => {
+                      setQueueFilter(q.value);
+                      setPage(1);
+                    }}
+                    style={[styles.chip, active && styles.chipActive]}
+                  >
+                    <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                      {q.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </>
+        ) : null}
+
+        {isCommandRole && visibleDepartments.length > 1 && scope === 'auto' ? (
+          <>
+            <Text style={styles.filterHeader}>DEPARTMENT</Text>
+            <View style={styles.chipWrap}>
+              <Pressable
+                onPress={() => {
+                  setDepartmentIdFilter('');
+                  setPage(1);
+                }}
+                style={[styles.chip, departmentIdFilter === '' && styles.chipActive]}
+              >
+                <Text style={[styles.chipText, departmentIdFilter === '' && styles.chipTextActive]}>
+                  All Depts
+                </Text>
+              </Pressable>
+              {visibleDepartments.map((dept) => {
+                const active = departmentIdFilter === dept.id;
+                return (
+                  <Pressable
+                    key={dept.id}
+                    onPress={() => {
+                      setDepartmentIdFilter(dept.id);
+                      setPage(1);
+                    }}
+                    style={[styles.chip, active && styles.chipActive]}
+                  >
+                    <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                      {dept.code}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </>
+        ) : null}
+
+        <Text style={styles.filterHeader}>SLA COMPLIANCE</Text>
+        <View style={styles.chipWrap}>
+          {SLA_FILTER_CHIPS.map((s) => {
+            const active = slaFilter === s.value;
+            return (
+              <Pressable
+                key={s.value}
+                onPress={() => {
+                  setSlaFilter(s.value);
+                  setPage(1);
+                }}
+                style={[styles.chip, active && styles.chipActive]}
+              >
+                <Text style={[styles.chipText, active && styles.chipTextActive]}>{s.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <Text style={styles.filterHeader}>PRIORITY</Text>
+        <View style={styles.chipWrap}>
+          {(['all', ...COMPLAINT_PRIORITIES] as const).map((pr) => {
+            const active = priorityFilter === pr;
+            return (
+              <Pressable
+                key={pr}
+                onPress={() => {
+                  setPriorityFilter(pr);
+                  setPage(1);
+                }}
+                style={[styles.chip, active && styles.chipActive]}
+              >
+                <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                  {pr === 'all' ? 'All Priorities' : pr}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <Text style={styles.filterHeader}>STATUS</Text>
         <View style={styles.chipWrap}>
           {(['all', ...COMPLAINT_STATUSES] as const).map((st) => {
             const active = statusFilter === st;
@@ -110,6 +269,7 @@ export default function ComplaintsListScreen() {
             );
           })}
         </View>
+
         <Pressable onPress={() => void loadComplaints()} style={styles.refreshBtn}>
           <Text style={styles.refreshBtnText}>Refresh List</Text>
         </Pressable>
@@ -126,27 +286,50 @@ export default function ComplaintsListScreen() {
         />
       ) : (
         <View style={styles.list}>
-          {result.items.map((item) => (
-            <Pressable
-              key={item.complaint.id}
-              onPress={() => router.push(`/complaints/${item.complaint.id}`)}
-              style={styles.itemCard}
-            >
-              <View style={styles.itemHeader}>
-                <Text style={styles.refText}>{item.complaint.referenceNumber}</Text>
-                <Text style={styles.deptBadge}>{item.department.code}</Text>
-              </View>
-              <Text style={styles.itemTitle}>{item.complaint.title}</Text>
-              <View style={styles.metaRow}>
-                <Text style={styles.statusText}>Status: {item.complaint.status}</Text>
-                <Text style={styles.statusText}>Priority: {item.complaint.priority}</Text>
-              </View>
-              {item.isSlaOverdue ? <Text style={styles.overdueText}>SLA Overdue</Text> : null}
-              <Text style={styles.assigneeText}>
-                Assignee: {item.currentAssigneeName ?? 'Unassigned'}
-              </Text>
-            </Pressable>
-          ))}
+          {result.items.map((item) => {
+            const slaEval = computeSlaState({
+              status: item.complaint.status,
+              createdAt: item.complaint.createdAt,
+              slaDueAt: item.complaint.slaDueAt,
+              resolvedAt: item.complaint.resolvedAt,
+              updatedAt: item.complaint.updatedAt,
+              slaTargetHours: item.department.slaTargetHours,
+            });
+            const escLevel = item.complaint.escalationLevel ?? 0;
+
+            return (
+              <Pressable
+                key={item.complaint.id}
+                onPress={() => router.push(`/complaints/${item.complaint.id}`)}
+                style={styles.itemCard}
+              >
+                <View style={styles.itemHeader}>
+                  <Text style={styles.refText}>{item.complaint.referenceNumber}</Text>
+                  <Text style={styles.deptBadge}>{item.department.code}</Text>
+                </View>
+                <Text style={styles.itemTitle}>{item.complaint.title}</Text>
+                <View style={styles.metaRow}>
+                  <Text style={styles.statusText}>Status: {item.complaint.status}</Text>
+                  <Text style={styles.statusText}>Priority: {item.complaint.priority}</Text>
+                </View>
+                <View style={styles.badgeRow}>
+                  <Text
+                    style={[
+                      styles.slaBadge,
+                      (slaEval.state === 'breached' || slaEval.state === 'at_risk') &&
+                        styles.slaBadgeUrgent,
+                    ]}
+                  >
+                    {formatSlaCountdown(slaEval)}
+                  </Text>
+                  {escLevel > 0 ? <Text style={styles.overdueText}>ESC L{escLevel}</Text> : null}
+                </View>
+                <Text style={styles.assigneeText}>
+                  Assignee: {item.currentAssigneeName ?? 'Unassigned'}
+                </Text>
+              </Pressable>
+            );
+          })}
 
           <View style={styles.paginationRow}>
             <Pressable
@@ -175,6 +358,13 @@ export default function ComplaintsListScreen() {
 
 const styles = StyleSheet.create({
   scopeRow: { flexDirection: 'row', gap: 8 },
+  filterHeader: {
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 1.4,
+    color: swissPalette.black,
+    marginTop: 4,
+  },
   input: swissStyles.input,
   chipWrap: swissStyles.chipWrap,
   chip: swissStyles.chip,
@@ -214,7 +404,8 @@ const styles = StyleSheet.create({
     borderRadius: 0,
   },
   itemTitle: { fontSize: 15, fontWeight: '800', color: swissPalette.black },
-  metaRow: { flexDirection: 'row', gap: 14, marginTop: 2 },
+  metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 2 },
+  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 },
   statusText: {
     fontSize: 11,
     fontWeight: '700',
@@ -222,8 +413,21 @@ const styles = StyleSheet.create({
     color: swissPalette.black,
     opacity: 0.85,
   },
+  slaBadge: {
+    fontSize: 10,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+    color: swissPalette.black,
+    backgroundColor: swissPalette.muted,
+    borderWidth: 1,
+    borderColor: swissPalette.black,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  slaBadgeUrgent: {
+    backgroundColor: swissPalette.red,
+  },
   overdueText: {
-    alignSelf: 'flex-start',
     fontSize: 10,
     color: swissPalette.black,
     backgroundColor: swissPalette.red,

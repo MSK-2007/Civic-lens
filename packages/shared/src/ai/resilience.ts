@@ -1,4 +1,10 @@
-import { aiClassificationOutputSchema, type AIClassificationOutput } from './types.js';
+import {
+  aiClassificationOutputSchema,
+  aiPriorityOutputSchema,
+  VERIFIED_EMBEDDING_DIMENSIONS,
+  type AIClassificationOutput,
+  type AIPriorityOutput,
+} from './types.js';
 
 export type AIErrorCode =
   | 'AI_NOT_CONFIGURED'
@@ -118,4 +124,93 @@ export function parseStructuredClassificationOutput(rawPayload: unknown): AIClas
     );
   }
   return parsed.data;
+}
+
+export function parseStructuredPriorityOutput(rawPayload: unknown): AIPriorityOutput {
+  const parsed = aiPriorityOutputSchema.safeParse(rawPayload);
+  if (!parsed.success) {
+    throw new AIError(
+      'AI_INVALID_RESPONSE',
+      `Structured priority output failed validation: ${parsed.error.issues
+        .map((i) => `${i.path.join('.')}: ${i.message}`)
+        .join('; ')}`,
+      false,
+    );
+  }
+  return parsed.data;
+}
+
+/**
+ * L2-normalizes MRL truncated vectors (e.g. gemini-embedding-001 @ 768 dims)
+ * so cosine distance (<=>) in pgvector reflects true unit-sphere cosine similarity.
+ */
+export function l2NormalizeVector(
+  vector: readonly number[],
+  expectedDims = VERIFIED_EMBEDDING_DIMENSIONS,
+): { normalized: number[]; rawNorm: number; unitNorm: number } {
+  if (!Array.isArray(vector) || vector.length !== expectedDims) {
+    throw new AIError(
+      'AI_INVALID_RESPONSE',
+      `Expected ${expectedDims}-dimension embedding vector, received ${Array.isArray(vector) ? vector.length : 0}.`,
+      false,
+    );
+  }
+
+  let sumSq = 0;
+  for (const val of vector) {
+    if (typeof val !== 'number' || !Number.isFinite(val)) {
+      throw new AIError(
+        'AI_INVALID_RESPONSE',
+        'Embedding vector contains non-finite values.',
+        false,
+      );
+    }
+    sumSq += val * val;
+  }
+
+  const rawNorm = Math.sqrt(sumSq);
+  if (rawNorm <= 1e-12) {
+    throw new AIError('AI_INVALID_RESPONSE', 'Embedding vector has near-zero magnitude.', false);
+  }
+
+  const normalized = vector.map((val) => Number((val / rawNorm).toFixed(8)));
+  let unitSumSq = 0;
+  for (const val of normalized) {
+    unitSumSq += val * val;
+  }
+
+  return {
+    normalized,
+    rawNorm: Number(rawNorm.toFixed(6)),
+    unitNorm: Number(Math.sqrt(unitSumSq).toFixed(6)),
+  };
+}
+
+export function formatPgVectorLiteral(
+  vector: readonly number[],
+  expectedDims = VERIFIED_EMBEDDING_DIMENSIONS,
+): string {
+  if (!Array.isArray(vector) || vector.length !== expectedDims) {
+    throw new AIError(
+      'AI_INVALID_INPUT',
+      `Vector literal requires exactly ${expectedDims} finite numbers.`,
+      false,
+    );
+  }
+  const safeValues = vector.map((val) => {
+    if (typeof val !== 'number' || !Number.isFinite(val)) {
+      throw new AIError('AI_INVALID_INPUT', 'Vector contains invalid numeric value.', false);
+    }
+    return String(val);
+  });
+  return `[${safeValues.join(',')}]`;
+}
+
+export async function computeSha256Hex(text: string): Promise<string> {
+  assertAIServerContext();
+  const data = new TextEncoder().encode(text);
+  const hashBuffer = await globalThis.crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(hashBuffer))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
 }

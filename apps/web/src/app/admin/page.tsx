@@ -9,6 +9,7 @@ import {
   SectionHeader,
 } from '@civiclens/design-system';
 import { CommandShell } from '@/components/PortalShells';
+import type { CommandOperationalMetrics } from '@civiclens/types';
 import { createRequestSupabaseClient } from '@/lib/api-handler';
 import { requireServerPageAccess } from '@/lib/server-auth';
 
@@ -21,24 +22,15 @@ export default async function AdminPortalPage() {
   });
 
   const supabase = await createRequestSupabaseClient();
-  const nowIso = new Date().toISOString();
-  const [totalRes, unassignedRes, overdueRes] = await Promise.all([
-    supabase.from('complaints').select('id', { count: 'exact', head: true }),
-    supabase
-      .from('complaints')
-      .select('id', { count: 'exact', head: true })
-      .is('current_assignee_id', null)
-      .neq('status', 'Resolved'),
-    supabase
-      .from('complaints')
-      .select('id', { count: 'exact', head: true })
-      .neq('status', 'Resolved')
-      .lt('sla_due_at', nowIso),
-  ]);
+  const metricsRes = await Promise.resolve(
+    supabase.rpc('get_command_operational_metrics', { p_department_id: null }),
+  ).catch(() => ({ data: null }));
 
-  const totalComplaints = totalRes.count ?? 0;
-  const unassignedCount = unassignedRes.count ?? 0;
-  const overdueCount = overdueRes.count ?? 0;
+  const metrics = (metricsRes.data ?? null) as CommandOperationalMetrics | null;
+  const totalComplaints = metrics?.total ?? 0;
+  const unassignedCount = metrics?.unassigned ?? 0;
+  const overdueCount = metrics?.breached ?? 0;
+  const escalatedCount = metrics?.escalated ?? 0;
 
   const adminModules = [
     {
@@ -73,6 +65,23 @@ export default async function AdminPortalPage() {
       cta: 'Open Departments →',
       highlight: false,
     },
+    {
+      index: '05',
+      title: 'Audit Logs',
+      description: 'Inspect append-only escalation, batch assignment, role, and access audit logs.',
+      href: '/admin/audit-logs',
+      cta: 'Open Audit Trail →',
+      highlight: false,
+    },
+    {
+      index: '06',
+      title: 'AI Intelligence',
+      description:
+        'Monitor Gemini classification, 768-dim pgvector coverage, duplicate reviews, and AI failures.',
+      href: '/admin/ai',
+      cta: 'Open AI Governance →',
+      highlight: true,
+    },
   ];
 
   return (
@@ -89,7 +98,7 @@ export default async function AdminPortalPage() {
           action={<Badge variant="urgent">Administrator</Badge>}
         />
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="border-4 border-[#000000] bg-[#FFFFFF] p-5">
             <div className="swiss-label text-[#000000]/75">Total Complaints</div>
             <div className="swiss-stat mt-2 text-[#000000]">{totalComplaints}</div>
@@ -98,8 +107,12 @@ export default async function AdminPortalPage() {
             <div className="swiss-label text-[#000000]">Open Unassigned</div>
             <div className="swiss-stat mt-2 text-[#000000]">{unassignedCount}</div>
           </div>
+          <div className="border-4 border-[#000000] bg-[#FFFFFF] p-5">
+            <div className="swiss-label text-[#000000]/75">Active Escalated</div>
+            <div className="swiss-stat mt-2 text-[#000000]">{escalatedCount}</div>
+          </div>
           <div className="border-4 border-[#000000] bg-[#FF3000] p-5">
-            <div className="swiss-label text-[#000000]">SLA Overdue</div>
+            <div className="swiss-label text-[#000000]">SLA Breached</div>
             <div className="swiss-stat mt-2 text-[#000000]">{overdueCount}</div>
           </div>
         </div>
