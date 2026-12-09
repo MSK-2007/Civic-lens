@@ -1,5 +1,7 @@
+import { after } from 'next/server';
 import { createComplaintInputSchema } from '@civiclens/validation';
 import { AppApiError } from '@civiclens/shared';
+import { AIError, BACKGROUND_AI_RETRY_POLICY } from '@civiclens/shared/ai';
 import {
   assertPermission,
   logApiEvent,
@@ -19,6 +21,31 @@ import {
   parseJsonRequestBody,
   translateDatabaseError,
 } from '@/lib/complaints-server';
+
+function scheduleBackgroundAiEnrichment(
+  context: { requestId: string; complaintId: string },
+  task: () => Promise<void>,
+): void {
+  const runSafe = async () => {
+    try {
+      await task();
+    } catch (error) {
+      logApiEvent('warn', 'ai.background_enrichment_failed', {
+        requestId: context.requestId,
+        complaintId: context.complaintId,
+        errorCode: error instanceof AIError ? error.code : 'UNEXPECTED_ERROR',
+      });
+    }
+  };
+
+  try {
+    after(runSafe);
+  } catch {
+    // Fallback strictly for non-request test harnesses (e.g., direct Vitest handler calls);
+    // production Next.js App Router requests execute via after().
+    void runSafe();
+  }
+}
 
 export const dynamic = 'force-dynamic';
 
@@ -96,46 +123,72 @@ export const POST = withApiHandler(async ({ request, requestId }) => {
     departmentCode: deptRow.code,
   });
 
-  // Non-blocking Phase 05 AI enrichment: AI outages or missing configuration must never
-  // interrupt complaint submission.
-  let aiEmbeddingStatus: 'ready' | 'failed' | 'unconfigured' = 'unconfigured';
-  const aiProvider = getServerGeminiProvider();
+  // Non-blocking Phase 05 AI enrichment: schedule via Next.js after() with a bounded
+  // retry budget so HTTP 201 returns immediately and background tasks fit within serverless limits.
+  let aiEmbeddingStatus: 'pending' | 'unconfigured' = 'unconfigured';
+  const aiProvider = getServerGeminiProvider({ retryPolicy: BACKGROUND_AI_RETRY_POLICY });
   if (aiProvider.isConfigured()) {
-    try {
-      const embedOutcome = await generateAndPersistComplaintEmbedding({
-        supabase,
-        provider: aiProvider,
-        complaint: {
-          id: createdRow.id,
-          title: createdRow.title,
-          description: createdRow.description,
-          category: createdRow.category,
-          ward: createdRow.ward,
-          departmentCode: deptRow.code,
-        },
-      });
-      aiEmbeddingStatus = embedOutcome.ok ? 'ready' : 'failed';
-
+    aiEmbeddingStatus = 'pending';
+    scheduleBackgroundAiEnrichment({ requestId, complaintId: createdRow.id }, async () => {
       const activeDepts = await loadActiveDepartmentsForAi(supabase).catch(() => [
         mapDepartmentRow(deptRow),
       ]);
-      await runClassificationWithPersistence({
-        supabase,
-        provider: aiProvider,
-        departments: activeDepts,
-        input: {
+
+      const [embedResult, classifyResult] = await Promise.allSettled([
+        generateAndPersistComplaintEmbedding({
+          supabase,
+          provider: aiProvider,
+          complaint: {
+            id: createdRow.id,
+            title: createdRow.title,
+            description: createdRow.description,
+            category: createdRow.category,
+            ward: createdRow.ward,
+            departmentCode: deptRow.code,
+          },
+        }),
+        runClassificationWithPersistence({
+          supabase,
+          provider: aiProvider,
+          departments: activeDepts,
+          input: {
+            complaintId: createdRow.id,
+            title: createdRow.title,
+            description: createdRow.description,
+            ward: createdRow.ward,
+            address: createdRow.address,
+            hasAttachments: false,
+          },
+          persist: true,
+        }),
+      ]);
+
+      if (embedResult.status === 'fulfilled' && !embedResult.value.ok) {
+        logApiEvent('warn', 'ai.background_embedding_failed', {
+          requestId,
           complaintId: createdRow.id,
-          title: createdRow.title,
-          description: createdRow.description,
-          ward: createdRow.ward,
-          address: createdRow.address,
-          hasAttachments: false,
-        },
-        persist: true,
-      }).catch(() => undefined);
-    } catch {
-      aiEmbeddingStatus = 'failed';
-    }
+          errorCode: 'AI_EMBEDDING_FAILED',
+        });
+      } else if (embedResult.status === 'rejected') {
+        logApiEvent('warn', 'ai.background_embedding_failed', {
+          requestId,
+          complaintId: createdRow.id,
+          errorCode:
+            embedResult.reason instanceof AIError ? embedResult.reason.code : 'UNEXPECTED_ERROR',
+        });
+      }
+
+      if (classifyResult.status === 'rejected') {
+        logApiEvent('warn', 'ai.background_classification_failed', {
+          requestId,
+          complaintId: createdRow.id,
+          errorCode:
+            classifyResult.reason instanceof AIError
+              ? classifyResult.reason.code
+              : 'UNEXPECTED_ERROR',
+        });
+      }
+    });
   }
 
   return {

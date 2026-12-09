@@ -80,6 +80,25 @@ export const GET = withApiHandler<unknown>(async ({ request }) => {
         : Promise.resolve({ data: [], error: null }),
     ]);
 
+    if (recRes.error) {
+      throw new AppApiError(
+        'INTERNAL_ERROR',
+        `Failed to load AI recommendations: ${recRes.error.message}`,
+      );
+    }
+    if (embedRes.error) {
+      throw new AppApiError(
+        'INTERNAL_ERROR',
+        `Failed to load embedding status: ${embedRes.error.message}`,
+      );
+    }
+    if (relRes.error) {
+      throw new AppApiError(
+        'INTERNAL_ERROR',
+        `Failed to load complaint relationships: ${relRes.error.message}`,
+      );
+    }
+
     const recommendations: AiRecommendationRecord[] = (recRes.data ?? []).map((row) =>
       mapRecommendationRow(row),
     );
@@ -163,13 +182,20 @@ export const GET = withApiHandler<unknown>(async ({ request }) => {
 
   const rows = data ?? [];
   const complaintIds = [...new Set(rows.map((r) => r.complaint_id))];
-  const { data: complaintRows } =
+  const { data: complaintRows, error: complaintLookupError } =
     complaintIds.length > 0
       ? await supabase
           .from('complaints')
           .select('id, reference_number, title, department_id')
           .in('id', complaintIds)
-      : { data: [] };
+      : { data: [], error: null };
+
+  if (complaintLookupError) {
+    throw new AppApiError(
+      'INTERNAL_ERROR',
+      `Failed to load complaint details for AI recommendations: ${complaintLookupError.message}`,
+    );
+  }
 
   const complaintMap = new Map((complaintRows ?? []).map((c) => [c.id, c]));
 

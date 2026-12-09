@@ -636,6 +636,10 @@ BEGIN
     RAISE EXCEPTION 'AI recommendation % does not exist.', p_recommendation_id;
   END IF;
 
+  IF v_rec.review_status <> 'pending' THEN
+    RAISE EXCEPTION 'AI recommendation % has already been reviewed (%). Regenerate a new recommendation to submit another decision.', p_recommendation_id, v_rec.review_status;
+  END IF;
+
   SELECT * INTO v_complaint
   FROM public.complaints
   WHERE id = v_rec.complaint_id
@@ -646,6 +650,10 @@ BEGIN
     OR public.is_active_department_officer(v_complaint.department_id)
   ) THEN
     RAISE EXCEPTION 'Forbidden: officer is not assigned to this complaint department.';
+  END IF;
+
+  IF COALESCE(p_apply_priority, false) AND p_decision IN ('accepted', 'overridden') AND v_complaint.status = 'Resolved' THEN
+    RAISE EXCEPTION 'Forbidden: cannot apply AI priority changes to a Resolved complaint.';
   END IF;
 
   v_clean_reason := NULLIF(trim(COALESCE(p_override_reason, '')), '');

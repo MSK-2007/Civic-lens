@@ -262,7 +262,7 @@ export class GeminiProviderAdapter implements AIProvider, EmbeddingProvider {
 
   public isConfigured(): boolean {
     if (this.customTransport) {
-      return Boolean(this.apiKey && !PLACEHOLDER_KEY_PATTERN.test(this.apiKey)) || true;
+      return true;
     }
     return Boolean(this.apiKey && !PLACEHOLDER_KEY_PATTERN.test(this.apiKey));
   }
@@ -515,11 +515,13 @@ export class GeminiProviderAdapter implements AIProvider, EmbeddingProvider {
 
 export function createGeminiProviderFromEnv(
   env: Record<string, string | undefined> = process.env,
+  overrides: Partial<GeminiProviderConfig> = {},
 ): GeminiProviderAdapter {
   return new GeminiProviderAdapter({
     apiKey: env.GEMINI_API_KEY,
     model: env.GEMINI_MODEL || 'gemini-2.5-flash',
     embeddingModel: env.GEMINI_EMBEDDING_MODEL || VERIFIED_EMBEDDING_MODEL_DEFAULT,
     expectedEmbeddingDimensions: VERIFIED_EMBEDDING_DIMENSIONS,
+    ...overrides,
   });
 }

@@ -7,11 +7,13 @@ import {
   AIError,
   AI_CONFIDENCE_CONTRACT_NOTE,
   assertAiRateLimit,
+  BACKGROUND_AI_RETRY_POLICY,
   buildClassificationPrompt,
   checkAiRateLimit,
   classifyConfidenceLabel,
   clearAiRateLimitBuckets,
   computeSha256Hex,
+  createGeminiProviderFromEnv,
   executeWithRetry,
   formatPgVectorLiteral,
   GeminiProviderAdapter,
@@ -758,6 +760,468 @@ describe('Phase 05 AI Intelligence, pgvector & Security Suites (Provider Mocked)
         expect(content).not.toContain('GEMINI_API_KEY');
         expect(content).not.toContain('@google/genai');
       }
+    });
+  });
+
+  describe('4. Phase 05 Independent Audit Remediation Regressions', () => {
+    it('H-01 & L-01: validates active vs retired embedding models and clean isConfigured() semantics', async () => {
+      const retired = createGeminiProviderFromEnv({
+        GEMINI_API_KEY: 'test-key-valid',
+        GEMINI_EMBEDDING_MODEL: 'text-embedding-004',
+      });
+      expect(retired.isConfigured()).toBe(true);
+      expect(retired.isEmbeddingModelCompatible()).toBe(false);
+      await expect(
+        retired.generateEmbedding({
+          text: 'Broken culvert at crossing',
+          taskType: 'RETRIEVAL_QUERY',
+        }),
+      ).rejects.toMatchObject({ code: 'AI_PROVIDER_ERROR' });
+
+      const active = createGeminiProviderFromEnv({
+        GEMINI_API_KEY: 'test-key-valid',
+        GEMINI_EMBEDDING_MODEL: 'gemini-embedding-001',
+      });
+      expect(active.isConfigured()).toBe(true);
+      expect(active.isEmbeddingModelCompatible()).toBe(true);
+
+      const unconfigured = new GeminiProviderAdapter({ apiKey: 'your-gemini-api-key' });
+      expect(unconfigured.isConfigured()).toBe(false);
+
+      const withMockTransport = new GeminiProviderAdapter({ transport: mockTransport });
+      expect(withMockTransport.isConfigured()).toBe(true);
+    });
+
+    it('H-02: POST /api/v1/complaints returns 201 immediately without waiting on slow Gemini calls', async () => {
+      const slowTransport: GeminiSdkTransport = {
+        async generateJson() {
+          await new Promise((r) => setTimeout(r, 350));
+          return mocks.state.mockClassificationPayload;
+        },
+        async embedText() {
+          await new Promise((r) => setTimeout(r, 350));
+          return mocks.state.mockEmbeddingVector;
+        },
+      };
+
+      const aiServer = await import('@/lib/ai-server');
+      vi.mocked(aiServer.getServerGeminiProvider).mockImplementationOnce(
+        () =>
+          new GeminiProviderAdapter({
+            apiKey: 'test-key-valid',
+            model: 'gemini-2.5-flash',
+            embeddingModel: 'gemini-embedding-001',
+            transport: slowTransport,
+          }),
+      );
+
+      mocks.mockRpc.mockResolvedValueOnce({
+        data: {
+          id: COMPLAINT_ROADS_ID,
+          reference_number: 'CL-2026-000501',
+          reporter_id: CITIZEN_ID,
+          department_id: ROADS_DEPT_ID,
+          category: 'roads_infrastructure',
+          title: 'Collapsed bridge guardrail on Sector 4',
+          description: 'Guardrail sheared off leaving drop-off exposed to traffic.',
+          status: 'Submitted',
+          priority: 'Medium',
+          latitude: null,
+          longitude: null,
+          address: 'Sector 4 Bridge',
+          ward: 'Ward 4',
+          current_assignee_id: null,
+          sla_due_at: '2026-12-11T09:00:00Z',
+          resolved_at: null,
+          created_at: '2026-12-09T09:00:00Z',
+          updated_at: '2026-12-09T09:00:00Z',
+        },
+        error: null,
+      });
+
+      const start = Date.now();
+      const res = await postComplaint(
+        new NextRequest('http://localhost:3000/api/v1/complaints', {
+          method: 'POST',
+          body: JSON.stringify({
+            category: 'roads_infrastructure',
+            title: 'Collapsed bridge guardrail on Sector 4',
+            description: 'Guardrail sheared off leaving drop-off exposed to traffic.',
+            location: {
+              latitude: 12.97,
+              longitude: 77.59,
+              address: 'Sector 4 Bridge',
+              ward: 'Ward 4',
+            },
+          }),
+        }),
+      );
+      const elapsedMs = Date.now() - start;
+
+      expect(res.status).toBe(201);
+      expect(elapsedMs).toBeLessThan(200);
+      const body = await res.json();
+      expect(body.data.aiEmbeddingStatus).toBe('pending');
+    });
+
+    it('M-01: enforces Resolved priority lock and single-decision immutability in review_ai_recommendation SQL', () => {
+      const sql = fs.readFileSync(
+        path.resolve(process.cwd(), 'supabase/migrations/20261209000500_phase05_ai_pgvector.sql'),
+        'utf8',
+      );
+      expect(sql).toContain("IF v_rec.review_status <> 'pending' THEN");
+      expect(sql).toContain(
+        "IF COALESCE(p_apply_priority, false) AND p_decision IN ('accepted', 'overridden') AND v_complaint.status = 'Resolved' THEN",
+      );
+    });
+
+    it('M-04: GET /api/v1/ai/recommendations?complaintId=... surfaces Supabase query errors explicitly', async () => {
+      mocks.state.complaintsRlsRow = {
+        id: COMPLAINT_ROADS_ID,
+        reporter_id: CITIZEN_ID,
+        department_id: ROADS_DEPT_ID,
+      };
+
+      const defaultFrom = vi.mocked(mocks.mockSupabase.from).getMockImplementation();
+      vi.mocked(mocks.mockSupabase.from).mockImplementation((table: string) => {
+        if (table === 'complaints') {
+          const b = {
+            select: vi.fn(() => b),
+            eq: vi.fn(() => b),
+            maybeSingle: vi.fn(async () => ({ data: mocks.state.complaintsRlsRow, error: null })),
+          };
+          return b as never;
+        }
+        const errBuilder = {
+          select: vi.fn(() => errBuilder),
+          eq: vi.fn(() => errBuilder),
+          or: vi.fn(() => errBuilder),
+          order: vi.fn(() => errBuilder),
+          limit: vi.fn(async () => ({
+            data: null,
+            error: { message: 'relation "ai_recommendations" does not exist' },
+          })),
+          maybeSingle: vi.fn(async () => ({ data: null, error: null })),
+        };
+        return errBuilder as never;
+      });
+
+      try {
+        const res = await getAiRecommendations(
+          new NextRequest(
+            `http://localhost:3000/api/v1/ai/recommendations?complaintId=${COMPLAINT_ROADS_ID}`,
+          ),
+        );
+        expect(res.status).toBe(500);
+        const body = await res.json();
+        expect(body.error.message).toContain('Failed to load AI recommendations');
+      } finally {
+        if (defaultFrom) {
+          vi.mocked(mocks.mockSupabase.from).mockImplementation(defaultFrom);
+        }
+      }
+    });
+
+    it('L-02: POST /api/v1/ai/duplicates logs RPC failures instead of silently swallowing them', async () => {
+      setSession('department_officer', { departmentIds: [ROADS_DEPT_ID] });
+      mocks.state.complaintsRlsRow = {
+        id: COMPLAINT_ROADS_ID,
+        reporter_id: CITIZEN_ID,
+        department_id: ROADS_DEPT_ID,
+        title: 'Broken road divider near bridge',
+        description: 'Damaged concrete divider near bridge blocking right lane.',
+        category: 'roads_infrastructure',
+        ward: 'Ward 5',
+        latitude: null,
+        longitude: null,
+        created_at: '2026-12-09T09:00:00Z',
+      };
+
+      mocks.mockRpc
+        .mockResolvedValueOnce({
+          data: [
+            {
+              complaint_id: '88888888-8888-4888-8888-888888888888',
+              reference_number: 'CL-2026-000199',
+              title: 'Divider cracked at bridge',
+              status: 'Under Review',
+              priority: 'High',
+              department_id: ROADS_DEPT_ID,
+              department_code: 'ROADS',
+              department_name: 'Roads & Infrastructure',
+              category: 'roads_infrastructure',
+              ward: 'Ward 5',
+              created_at: '2026-12-09T08:00:00Z',
+              similarity_score: 0.89,
+              distance_meters: null,
+            },
+          ],
+          error: null,
+        })
+        .mockResolvedValueOnce({
+          data: null,
+          error: { message: 'constraint violation during relationship persist' },
+        });
+
+      const apiHandler = await import('@/lib/api-handler');
+      const warnSpy = vi.spyOn(apiHandler, 'logApiEvent');
+
+      const res = await postAiDuplicates(
+        new NextRequest('http://localhost:3000/api/v1/ai/duplicates', {
+          method: 'POST',
+          body: JSON.stringify({
+            complaintId: COMPLAINT_ROADS_ID,
+            persistCandidates: true,
+          }),
+        }),
+      );
+
+      expect(res.status).toBe(200);
+      expect(warnSpy).toHaveBeenCalledWith(
+        'warn',
+        'ai.relationship.persist_failed',
+        expect.objectContaining({
+          sourceComplaintId: COMPLAINT_ROADS_ID,
+          reason: 'constraint violation during relationship persist',
+        }),
+      );
+    });
+
+    it('Hardening: logs sanitized background AI failures without affecting 201 submission and bounds retry budget', async () => {
+      const worstCaseMs =
+        BACKGROUND_AI_RETRY_POLICY.maxAttempts * BACKGROUND_AI_RETRY_POLICY.timeoutMs +
+        (BACKGROUND_AI_RETRY_POLICY.maxAttempts - 1) * BACKGROUND_AI_RETRY_POLICY.maxDelayMs;
+      expect(worstCaseMs).toBeLessThan(9000);
+
+      const failingTransport: GeminiSdkTransport = {
+        async generateJson() {
+          throw new AIError('AI_PROVIDER_ERROR', 'Provider unavailable', false);
+        },
+        async embedText() {
+          throw new AIError('AI_PROVIDER_ERROR', 'Embedding outage', false);
+        },
+      };
+
+      const aiServer = await import('@/lib/ai-server');
+      vi.mocked(aiServer.getServerGeminiProvider).mockImplementationOnce(
+        () =>
+          new GeminiProviderAdapter({
+            apiKey: 'test-key-valid',
+            model: 'gemini-2.5-flash',
+            embeddingModel: 'gemini-embedding-001',
+            retryPolicy: BACKGROUND_AI_RETRY_POLICY,
+            transport: failingTransport,
+          }),
+      );
+
+      mocks.mockRpc.mockResolvedValueOnce({
+        data: {
+          id: COMPLAINT_ROADS_ID,
+          reference_number: 'CL-2026-000509',
+          reporter_id: CITIZEN_ID,
+          department_id: ROADS_DEPT_ID,
+          category: 'roads_infrastructure',
+          title: 'Severe pothole near school gate',
+          description: 'SENSITIVE_DESCRIPTION_NEVER_LOG_THIS_SECRET_MARKER',
+          status: 'Submitted',
+          priority: 'Medium',
+          latitude: null,
+          longitude: null,
+          address: 'School Rd',
+          ward: 'Ward 2',
+          current_assignee_id: null,
+          sla_due_at: '2026-12-11T09:00:00Z',
+          resolved_at: null,
+          created_at: '2026-12-09T09:00:00Z',
+          updated_at: '2026-12-09T09:00:00Z',
+        },
+        error: null,
+      });
+
+      const apiHandler = await import('@/lib/api-handler');
+      const warnSpy = vi.spyOn(apiHandler, 'logApiEvent');
+
+      const res = await postComplaint(
+        new NextRequest('http://localhost:3000/api/v1/complaints', {
+          method: 'POST',
+          body: JSON.stringify({
+            category: 'roads_infrastructure',
+            title: 'Severe pothole near school gate',
+            description: 'SENSITIVE_DESCRIPTION_NEVER_LOG_THIS_SECRET_MARKER',
+            location: {
+              latitude: 12.97,
+              longitude: 77.59,
+              address: 'School Rd',
+              ward: 'Ward 2',
+            },
+          }),
+        }),
+      );
+
+      expect(res.status).toBe(201);
+      await new Promise((r) => setTimeout(r, 30));
+
+      expect(warnSpy).toHaveBeenCalledWith(
+        'warn',
+        'ai.background_embedding_failed',
+        expect.objectContaining({
+          complaintId: COMPLAINT_ROADS_ID,
+          errorCode: 'AI_EMBEDDING_FAILED',
+        }),
+      );
+      expect(warnSpy).toHaveBeenCalledWith(
+        'warn',
+        'ai.background_classification_failed',
+        expect.objectContaining({
+          complaintId: COMPLAINT_ROADS_ID,
+          errorCode: 'AI_PROVIDER_ERROR',
+        }),
+      );
+
+      const serializedLogs = JSON.stringify(warnSpy.mock.calls);
+      expect(serializedLogs).not.toContain('SENSITIVE_DESCRIPTION_NEVER_LOG_THIS_SECRET_MARKER');
+    });
+
+    it('Hardening: GET /api/v1/ai/recommendations handles queue-wide secondary complaints lookup errors', async () => {
+      setSession('administrator', { departmentIds: [ROADS_DEPT_ID] });
+      const defaultFrom = vi.mocked(mocks.mockSupabase.from).getMockImplementation();
+
+      vi.mocked(mocks.mockSupabase.from).mockImplementation((table: string) => {
+        if (table === 'ai_recommendations') {
+          const b = {
+            select: vi.fn(() => b),
+            eq: vi.fn(() => b),
+            order: vi.fn(() => b),
+            range: vi.fn(async () => ({
+              data: [
+                {
+                  id: REC_ID,
+                  complaint_id: COMPLAINT_ROADS_ID,
+                  recommendation_type: 'classification',
+                  model_identifier: 'gemini-2.5-flash',
+                  prompt_version: 'v1',
+                  status: 'ready',
+                  suggested_category: 'roads_infrastructure',
+                  suggested_department_id: ROADS_DEPT_ID,
+                  suggested_priority: 'High',
+                  priority_score: 80,
+                  confidence: 0.85,
+                  confidence_label: 'high',
+                  explanation: 'Roadway structural damage detected.',
+                  supporting_evidence: ['structural damage'],
+                  keywords: ['road'],
+                  requires_human_review: true,
+                  review_status: 'pending',
+                  reviewed_by: null,
+                  reviewed_at: null,
+                  override_reason: null,
+                  error_message: null,
+                  created_at: '2026-12-09T09:00:00Z',
+                  updated_at: '2026-12-09T09:00:00Z',
+                },
+              ],
+              count: 1,
+              error: null,
+            })),
+          };
+          return b as never;
+        }
+        const errComplaints = {
+          select: vi.fn(() => errComplaints),
+          in: vi.fn(async () => ({
+            data: null,
+            error: { message: 'complaints lookup timeout' },
+          })),
+        };
+        return errComplaints as never;
+      });
+
+      try {
+        const res = await getAiRecommendations(
+          new NextRequest('http://localhost:3000/api/v1/ai/recommendations?page=1&pageSize=15'),
+        );
+        expect(res.status).toBe(500);
+        const body = await res.json();
+        expect(body.error.code).toBe('INTERNAL_ERROR');
+        expect(body.error.message).toContain(
+          'Failed to load complaint details for AI recommendations',
+        );
+      } finally {
+        if (defaultFrom) {
+          vi.mocked(mocks.mockSupabase.from).mockImplementation(defaultFrom);
+        }
+      }
+    });
+
+    it('Hardening: preserves human-only AI priority review and Phase 04 trigger RPC compatibility', async () => {
+      setSession('department_officer', { departmentIds: [ROADS_DEPT_ID] });
+      mocks.mockRpc.mockResolvedValueOnce({
+        data: {
+          id: REC_ID,
+          complaint_id: COMPLAINT_ROADS_ID,
+          recommendation_type: 'priority',
+          model_identifier: 'gemini-2.5-flash',
+          prompt_version: 'v1',
+          status: 'ready',
+          suggested_category: 'roads_infrastructure',
+          suggested_department_id: ROADS_DEPT_ID,
+          suggested_priority: 'High',
+          priority_score: 82,
+          confidence: 0.88,
+          confidence_label: 'high',
+          explanation: 'Verified officer override.',
+          supporting_evidence: ['school zone hazard'],
+          keywords: [],
+          requires_human_review: true,
+          review_status: 'overridden',
+          reviewed_by: OFFICER_ROADS_ID,
+          reviewed_at: '2026-12-09T10:15:00Z',
+          override_reason: 'Escalating to Critical based on field inspection.',
+          error_message: null,
+          created_at: '2026-12-09T09:00:00Z',
+          updated_at: '2026-12-09T10:15:00Z',
+        },
+        error: null,
+      });
+
+      const reviewRes = await reviewAiRec(
+        new NextRequest(`http://localhost:3000/api/v1/ai/recommendations/${REC_ID}/review`, {
+          method: 'POST',
+          body: JSON.stringify({
+            decision: 'overridden',
+            overrideReason: 'Escalating to Critical based on field inspection.',
+            applyPriority: true,
+            overridePriority: 'Critical',
+          }),
+        }),
+        { params: Promise.resolve({ id: REC_ID }) },
+      );
+
+      expect(reviewRes.status).toBe(200);
+      expect(mocks.mockRpc).toHaveBeenCalledWith('review_ai_recommendation', {
+        p_recommendation_id: REC_ID,
+        p_decision: 'overridden',
+        p_override_reason: 'Escalating to Critical based on field inspection.',
+        p_apply_priority: true,
+        p_override_priority: 'Critical',
+      });
+
+      const phase04Sql = fs.readFileSync(
+        path.resolve(
+          process.cwd(),
+          'supabase/migrations/20261209000400_phase04_operational_queues_sla.sql',
+        ),
+        'utf8',
+      );
+      const phase05Sql = fs.readFileSync(
+        path.resolve(process.cwd(), 'supabase/migrations/20261209000500_phase05_ai_pgvector.sql'),
+        'utf8',
+      );
+      expect(phase04Sql).toContain("current_setting('app.complaint_rpc_active', true) = 'true'");
+      expect(phase05Sql).toContain("PERFORM set_config('app.complaint_rpc_active', 'true', true);");
+      expect(phase05Sql).toContain(
+        "PERFORM set_config('app.complaint_rpc_active', 'false', true);",
+      );
     });
   });
 });

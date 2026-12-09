@@ -41,6 +41,17 @@ export const DEFAULT_AI_RETRY_POLICY: RetryPolicy = {
   timeoutMs: 12000,
 };
 
+/**
+ * Bounded retry budget for post-response Next.js after() enrichment (~8.2s worst-case)
+ * so parallel embedding + classification fit within standard serverless execution limits.
+ */
+export const BACKGROUND_AI_RETRY_POLICY: RetryPolicy = {
+  maxAttempts: 2,
+  baseDelayMs: 200,
+  maxDelayMs: 500,
+  timeoutMs: 4000,
+};
+
 export function assertAIServerContext(): void {
   if (typeof window !== 'undefined') {
     throw new AIError(

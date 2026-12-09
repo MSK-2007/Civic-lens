@@ -11,13 +11,12 @@
 ## 1. Mandatory Pre-Deployment Environment Update (`GEMINI_EMBEDDING_MODEL`)
 
 1. Live verification against Google Gemini API `v1beta` confirmed that `text-embedding-004` is **retired (`404 Not Found`)**.
-2. Before enabling live Phase 05 embeddings/semantic search in local dev or Vercel production:
-   - Update root `.env` (`GEMINI_EMBEDDING_MODEL=gemini-embedding-001`) while keeping `GEMINI_MODEL=gemini-2.5-flash` and existing `GEMINI_API_KEY`.
-   - Set **server-only** environment variables in Vercel Project Settings (NEVER `NEXT_PUBLIC_*`):
-     - `GEMINI_API_KEY=<server-only-key>`
-     - `GEMINI_MODEL=gemini-2.5-flash`
-     - `GEMINI_EMBEDDING_MODEL=gemini-embedding-001`
-   - Do **not** configure any `GEMINI_*` variable in Expo / Android EAS profiles.
+2. Local root `.env` has been updated to `GEMINI_EMBEDDING_MODEL=gemini-embedding-001` (with `GEMINI_MODEL=gemini-2.5-flash` and existing `GEMINI_API_KEY` preserved).
+3. Before enabling live Phase 05 in Vercel production/preview, verify **server-only** environment variables in Vercel Project Settings (NEVER `NEXT_PUBLIC_*`):
+   - `GEMINI_API_KEY=<server-only-key>`
+   - `GEMINI_MODEL=gemini-2.5-flash`
+   - `GEMINI_EMBEDDING_MODEL=gemini-embedding-001`
+4. Do **not** configure any `GEMINI_*` variable in Expo / Android EAS profiles.
 
 ---
 
@@ -47,3 +46,11 @@ Run [`docs/sql/PHASE_05_READ_ONLY_SECURITY_INSPECTION.sql`](file:///c:/Manish/Ci
 - Additive Phase 05 tables/RPCs do not break Phases 01–04. To revert Phase 05 safely without touching complaints:
   1. `DROP FUNCTION` for the 6 Phase 05 RPCs cleanly.
   2. Keep or drop `complaint_relationships`, `ai_recommendations`, `complaint_embeddings` (and enums) only if no AI audit trail needs retention.
+
+---
+
+## 5. Background AI Execution & Recovery Limitations
+
+- **Vercel / Next.js `after()` Behavior:** Complaint submission (`POST /api/v1/complaints`) schedules parallel embedding and classification via Next.js `after()` with a bounded `~8.2s` worst-case retry budget (`BACKGROUND_AI_RETRY_POLICY`: `2` attempts × `4s` timeout) so it fits within standard Vercel serverless execution windows without assuming a Pro-tier `maxDuration`.
+- **Not a Durable Job Queue:** `after()` is tied to the serverless invocation lifecycle and is **not** a durable queue. If a provider outage or platform timeout interrupts background enrichment, the complaint remains safely stored, structured error codes are logged, and an officer/admin can recover the AI insight manually via **Regenerate AI** (`POST /api/v1/ai/recommendations/[id]/regenerate`).
+- **Future Hardening:** Automated durable retry queues / background cron workers are future operational hardening and are not part of Phase 05.

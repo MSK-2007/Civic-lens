@@ -39,3 +39,12 @@ Citizen / Officer Action (Web or Android)
   - `similar_issue`: similarity `>= 0.72` within the same department.
   - `uncertain`: all other semantic matches above threshold.
 - Vectors are matched strictly under identical `(embedding_model, embedding_version)` tags (`'v1-768-mrl-l2'`), preventing silent cross-model cosine distortion.
+
+---
+
+## 4. Background Enrichment & Operational Recovery Limitations
+
+- **Execution Model:** Post-submit complaint embedding and classification run in parallel inside Next.js `after()` (Next.js `^16.5.1`) using `BACKGROUND_AI_RETRY_POLICY` (`maxAttempts: 2`, `timeoutMs: 4000`, worst-case `~8.2s`), allowing HTTP `201` to return immediately without hardcoding plan-specific `maxDuration` overrides.
+- **Non-Durable Lifecycle:** Next.js `after()` is **not** a durable background job queue. Execution is bounded by the Vercel serverless function lifecycle and does not survive process termination or platform-level timeouts.
+- **Recovery Path:** Background embedding/classification failures emit sanitized structured logs (`ai.background_embedding_failed`, `ai.background_classification_failed`, `ai.background_enrichment_failed`) without complaint text or secrets, and may require manual officer/admin **"Regenerate AI"** (`POST /api/v1/ai/recommendations/[id]/regenerate`).
+- **Future Hardening:** An automated durable retry queue / cron worker is deferred as future operational hardening and is not an existing Phase 05 feature.

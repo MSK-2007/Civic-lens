@@ -86,19 +86,25 @@ export const POST = withApiHandler(async ({ request, requestId }) => {
       (authContext.role === 'administrator' || authContext.role === 'department_officer')
     ) {
       for (const candidate of candidates.slice(0, 5)) {
-        await Promise.resolve(
-          supabase.rpc('upsert_complaint_relationship', {
-            p_source_complaint_id: parsed.complaintId,
-            p_target_complaint_id: candidate.complaintId,
-            p_relationship_kind: candidate.relationshipKind,
-            p_similarity_score: candidate.similarityScore,
-            p_distance_meters: candidate.distanceMeters,
-            p_explanation: candidate.explanation,
-            p_model_identifier: embedding.modelId,
-            p_review_status: 'pending',
-            p_review_notes: null,
-          }),
-        ).catch(() => undefined);
+        const { error: relError } = await supabase.rpc('upsert_complaint_relationship', {
+          p_source_complaint_id: parsed.complaintId,
+          p_target_complaint_id: candidate.complaintId,
+          p_relationship_kind: candidate.relationshipKind,
+          p_similarity_score: candidate.similarityScore,
+          p_distance_meters: candidate.distanceMeters,
+          p_explanation: candidate.explanation,
+          p_model_identifier: embedding.modelId,
+          p_review_status: 'pending',
+          p_review_notes: null,
+        });
+        if (relError) {
+          logApiEvent('warn', 'ai.relationship.persist_failed', {
+            requestId,
+            sourceComplaintId: parsed.complaintId,
+            targetComplaintId: candidate.complaintId,
+            reason: relError.message,
+          });
+        }
       }
     }
 

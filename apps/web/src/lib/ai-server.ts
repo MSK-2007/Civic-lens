@@ -22,13 +22,18 @@ import {
   formatPgVectorLiteral,
   VERIFIED_EMBEDDING_VERSION,
   type GeminiProviderAdapter,
+  type RetryPolicy,
 } from '@civiclens/shared/ai';
 import { AppApiError } from '@civiclens/shared';
 import { type Json, type ServerSupabaseClient } from '@civiclens/shared/supabase-server';
 import { mapDepartmentRow } from './complaints-server';
 
-export function getServerGeminiProvider(): GeminiProviderAdapter {
-  return createGeminiProviderFromEnv(process.env);
+export function getServerGeminiProvider(options?: {
+  retryPolicy?: Partial<RetryPolicy>;
+}): GeminiProviderAdapter {
+  return createGeminiProviderFromEnv(process.env, {
+    retryPolicy: options?.retryPolicy,
+  });
 }
 
 export function enforceAiActorRateLimit(
