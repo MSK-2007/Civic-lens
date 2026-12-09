@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
   Badge,
@@ -10,10 +11,27 @@ import {
 } from '@civiclens/design-system';
 import { DEPARTMENT_SEED_DATA } from '@civiclens/business-logic';
 import { SystemStatusCard } from '@/components/SystemStatusCard';
+import { buildPublicJsonLdGraph, SITE_DESCRIPTION, SITE_TITLE } from '@/lib/seo';
+
+export const metadata: Metadata = {
+  title: {
+    absolute: SITE_TITLE,
+  },
+  description: SITE_DESCRIPTION,
+  alternates: {
+    canonical: '/',
+  },
+};
 
 export default function HomePage() {
+  const jsonLd = buildPublicJsonLdGraph();
+
   return (
     <div className="min-h-screen bg-[#FFFFFF] text-[#000000]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       {/* Top Swiss Institutional Masthead */}
       <header className="border-b-4 border-[#000000] bg-[#FFFFFF]">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-8">

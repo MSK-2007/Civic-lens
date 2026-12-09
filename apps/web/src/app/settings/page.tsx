@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
   Badge,
@@ -9,7 +10,13 @@ import {
   SectionHeader,
 } from '@civiclens/design-system';
 import { CitizenShell, CommandShell } from '@/components/PortalShells';
+import { createPrivateRouteMetadata } from '@/lib/seo';
 import { requireServerPageAccess } from '@/lib/server-auth';
+
+export const metadata: Metadata = createPrivateRouteMetadata(
+  'Account Settings',
+  'Private CivicLens account and notification preferences.',
+);
 
 export const dynamic = 'force-dynamic';
 

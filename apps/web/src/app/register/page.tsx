@@ -1,6 +1,13 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Header } from '@civiclens/design-system';
 import { RegisterForm } from '@/components/AuthForms';
+import { createPrivateRouteMetadata } from '@/lib/seo';
+
+export const metadata: Metadata = createPrivateRouteMetadata(
+  'Create Account',
+  'Register a verified CivicLens citizen account.',
+);
 
 export default function RegisterPage() {
   return (

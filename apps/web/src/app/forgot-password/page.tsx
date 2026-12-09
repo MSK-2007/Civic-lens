@@ -1,6 +1,13 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Header } from '@civiclens/design-system';
 import { ForgotPasswordForm } from '@/components/AuthForms';
+import { createPrivateRouteMetadata } from '@/lib/seo';
+
+export const metadata: Metadata = createPrivateRouteMetadata(
+  'Password Recovery',
+  'Request a CivicLens password recovery link.',
+);
 
 export default function ForgotPasswordPage() {
   return (

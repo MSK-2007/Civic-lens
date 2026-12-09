@@ -1,7 +1,14 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { Header, LoadingState } from '@civiclens/design-system';
 import { LoginForm } from '@/components/AuthForms';
+import { createPrivateRouteMetadata } from '@/lib/seo';
+
+export const metadata: Metadata = createPrivateRouteMetadata(
+  'Sign In',
+  'Sign in to your CivicLens account.',
+);
 
 export default function LoginPage() {
   return (

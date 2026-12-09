@@ -1,6 +1,13 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Header } from '@civiclens/design-system';
 import { ResetPasswordForm } from '@/components/AuthForms';
+import { createPrivateRouteMetadata } from '@/lib/seo';
+
+export const metadata: Metadata = createPrivateRouteMetadata(
+  'Reset Password',
+  'Set a new password for your CivicLens account.',
+);
 
 export default function ResetPasswordPage() {
   return (

@@ -1,6 +1,13 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Header } from '@civiclens/design-system';
 import { VerifyEmailCard } from '@/components/AuthForms';
+import { createPrivateRouteMetadata } from '@/lib/seo';
+
+export const metadata: Metadata = createPrivateRouteMetadata(
+  'Email Verification',
+  'Confirm ownership of your CivicLens account email address.',
+);
 
 export default function VerifyEmailPage() {
   return (

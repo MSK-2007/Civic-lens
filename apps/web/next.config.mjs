@@ -9,6 +9,13 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 loadRootEnv(path.resolve(__dirname, '../..'));
 
 /** @type {import('next').NextConfig} */
+const NOINDEX_HEADER = [
+  {
+    key: 'X-Robots-Tag',
+    value: 'noindex, nofollow, noarchive',
+  },
+];
+
 const nextConfig = {
   reactStrictMode: true,
   transpilePackages: [
@@ -19,6 +26,22 @@ const nextConfig = {
     '@civiclens/types',
     '@civiclens/validation',
   ],
+  async headers() {
+    return [
+      { source: '/api/:path*', headers: NOINDEX_HEADER },
+      { source: '/auth/:path*', headers: NOINDEX_HEADER },
+      { source: '/login', headers: NOINDEX_HEADER },
+      { source: '/register', headers: NOINDEX_HEADER },
+      { source: '/forgot-password', headers: NOINDEX_HEADER },
+      { source: '/reset-password', headers: NOINDEX_HEADER },
+      { source: '/verify-email', headers: NOINDEX_HEADER },
+      { source: '/citizen/:path*', headers: NOINDEX_HEADER },
+      { source: '/dashboard/:path*', headers: NOINDEX_HEADER },
+      { source: '/admin/:path*', headers: NOINDEX_HEADER },
+      { source: '/profile', headers: NOINDEX_HEADER },
+      { source: '/settings', headers: NOINDEX_HEADER },
+    ];
+  },
 };
 
 export default nextConfig;

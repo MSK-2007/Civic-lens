@@ -1,8 +1,15 @@
+import type { Metadata } from 'next';
 import type { UserSecurityEvent } from '@civiclens/types';
 import { CitizenShell, CommandShell } from '@/components/PortalShells';
 import { ProfileManager } from '@/components/ProfileManager';
 import { createRequestSupabaseClient } from '@/lib/api-handler';
+import { createPrivateRouteMetadata } from '@/lib/seo';
 import { requireServerPageAccess } from '@/lib/server-auth';
+
+export const metadata: Metadata = createPrivateRouteMetadata(
+  'User Profile',
+  'Private CivicLens account profile and security events.',
+);
 
 export const dynamic = 'force-dynamic';
 

@@ -1,6 +1,7 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { GLOBAL_METADATA, ROOT_VIEWPORT } from '@/lib/seo';
 import './globals.css';
 
 const inter = Inter({
@@ -10,15 +11,12 @@ const inter = Inter({
   display: 'swap',
 });
 
-export const metadata: Metadata = {
-  title: 'CivicLens — Civic Issue Resolution & Departmental Operations',
-  description:
-    'Citizen grievance reporting, municipal operations command, and verifiable civic SLA governance.',
-};
+export const metadata: Metadata = GLOBAL_METADATA;
+export const viewport: Viewport = ROOT_VIEWPORT;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en-IN" className={inter.variable}>
       <body className="min-h-screen bg-[#FFFFFF] font-sans text-[#000000] antialiased">
         <a
           href="#main-content"
