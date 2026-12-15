@@ -101,15 +101,16 @@ export function SystemStatusCard() {
           <div>
             <div className="mb-1 flex items-center gap-2">
               <span className="border-2 border-[#000000] bg-[#FF3000] px-2 py-0.5 font-mono text-[10px] font-black tracking-[0.14em] text-[#000000] uppercase">
-                LIVE PROBE
+                LIVE STATUS
               </span>
               <span className="font-mono text-[11px] font-bold tracking-[0.12em] text-[#000000]/75 uppercase">
-                GET /API/V1/HEALTH
+                REAL-TIME SERVICE CHECK
               </span>
             </div>
-            <CardTitle>Infrastructure Diagnostic Telemetry</CardTitle>
+            <CardTitle>Public Service Availability</CardTitle>
             <CardDescription>
-              Direct verification of environment integrity, Supabase connectivity, and AI readiness.
+              Live availability check of the CivicLens complaint intake, tracking, and advisory
+              services.
             </CardDescription>
           </div>
           <Button
@@ -118,20 +119,24 @@ export function SystemStatusCard() {
             onClick={() => void handleRefresh()}
             isLoading={state.loading}
           >
-            Re-Probe
+            Refresh Status
           </Button>
         </div>
       </CardHeader>
       <CardContent>
         {state.loading ? (
-          <LoadingState label="Probing backend & Supabase connectivity..." />
+          <LoadingState label="Checking live service availability..." />
         ) : state.error ? (
-          <ErrorState message={state.error} onRetry={() => void handleRefresh()} />
+          <ErrorState
+            title="Live Status Unavailable"
+            message="The service health check could not be reached right now. Please try refreshing."
+            onRetry={() => void handleRefresh()}
+          />
         ) : state.data ? (
           <div className="space-y-4 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-[#000000] bg-[#FFFFFF] p-3.5">
               <span className="text-xs font-black tracking-[0.14em] uppercase">
-                Aggregate System State
+                Overall Platform Status
               </span>
               <Badge
                 variant={
@@ -142,47 +147,64 @@ export function SystemStatusCard() {
                       : 'urgent'
                 }
               >
-                {state.data.status.toUpperCase()} — HTTP {state.httpStatus}
+                {state.data.status === 'healthy'
+                  ? 'OPERATIONAL'
+                  : state.data.status === 'degraded'
+                    ? 'DEGRADED'
+                    : 'UNAVAILABLE'}
               </Badge>
             </div>
 
             <div className="grid gap-4 md:grid-cols-3">
               <div className="border-2 border-[#000000] bg-[#FFFFFF] p-4">
                 <div className="flex items-center justify-between gap-2 border-b-2 border-[#000000] pb-2">
-                  <span className="font-mono text-xs font-black uppercase">01 // ENV</span>
+                  <span className="font-mono text-xs font-black uppercase">
+                    01 // PORTAL ACCESS
+                  </span>
                   <Badge variant={state.data.checks.environment.ok ? 'success' : 'urgent'}>
-                    {state.data.checks.environment.ok ? 'OK' : 'MISSING'}
+                    {state.data.checks.environment.ok ? 'READY' : 'UNAVAILABLE'}
                   </Badge>
                 </div>
                 <p className="mt-3 text-xs font-medium text-[#000000]/80">
-                  {state.data.checks.environment.message}
+                  {state.data.checks.environment.ok
+                    ? 'Citizen web portal and authentication services are configured.'
+                    : 'Portal configuration is currently unavailable.'}
                 </p>
               </div>
 
               <div className="border-2 border-[#000000] bg-[#FFFFFF] p-4">
                 <div className="flex items-center justify-between gap-2 border-b-2 border-[#000000] pb-2">
-                  <span className="font-mono text-xs font-black uppercase">02 // POSTGRES</span>
+                  <span className="font-mono text-xs font-black uppercase">
+                    02 // COMPLAINT SERVICE
+                  </span>
                   <Badge variant={state.data.checks.database.ok ? 'success' : 'urgent'}>
                     {state.data.checks.database.ok ? 'CONNECTED' : 'UNAVAILABLE'}
                   </Badge>
                 </div>
                 <p className="mt-3 text-xs font-medium text-[#000000]/80">
-                  {state.data.checks.database.message}
-                  {state.data.checks.database.latencyMs !== null
-                    ? ` (${state.data.checks.database.latencyMs}ms)`
-                    : ''}
+                  {state.data.checks.database.ok
+                    ? `Complaint submission and tracking storage are responsive${
+                        state.data.checks.database.latencyMs !== null
+                          ? ` (${state.data.checks.database.latencyMs}ms)`
+                          : ''
+                      }.`
+                    : 'Complaint storage service is currently unreachable.'}
                 </p>
               </div>
 
               <div className="border-2 border-[#000000] bg-[#FFFFFF] p-4">
                 <div className="flex items-center justify-between gap-2 border-b-2 border-[#000000] pb-2">
-                  <span className="font-mono text-xs font-black uppercase">03 // GEMINI</span>
+                  <span className="font-mono text-xs font-black uppercase">
+                    03 // AI ASSISTANCE
+                  </span>
                   <Badge variant={state.data.checks.ai.configured ? 'info' : 'neutral'}>
-                    {state.data.checks.ai.configured ? 'KEY SET' : 'STANDBY'}
+                    {state.data.checks.ai.configured ? 'ACTIVE' : 'STANDBY'}
                   </Badge>
                 </div>
                 <p className="mt-3 text-xs font-medium text-[#000000]/80">
-                  {state.data.checks.ai.message}
+                  {state.data.checks.ai.configured
+                    ? 'AI-assisted issue classification and overlap checks are enabled.'
+                    : 'Manual issue reporting remains active while AI assistance is on standby.'}
                 </p>
               </div>
             </div>
