@@ -11,6 +11,7 @@ import {
 } from '@civiclens/design-system';
 import { DEPARTMENT_SEED_DATA } from '@civiclens/business-logic';
 import { SystemStatusCard } from '@/components/SystemStatusCard';
+import { StaggeredMenu } from '@/components/StaggeredMenu';
 import { buildPublicJsonLdGraph, SITE_DESCRIPTION, SITE_TITLE } from '@/lib/seo';
 
 export const metadata: Metadata = {
@@ -32,8 +33,32 @@ export default function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      {/* Top Swiss Institutional Masthead */}
-      <header className="border-b-4 border-[#000000] bg-[#FFFFFF]">
+
+      {/* Mobile Swiss StaggeredMenu (< md) */}
+      <div className="md:hidden">
+        <StaggeredMenu
+          position="right"
+          colors={['#000000', '#FF3000']}
+          accentColor="#FF3000"
+          brandTag="CL // 01"
+          brandTitle="CivicLens"
+          menuButtonColor="#FFFFFF"
+          openMenuButtonColor="#000000"
+          displaySocials={false}
+          displayItemNumbering={true}
+          items={[
+            { label: 'Home', ariaLabel: 'Go to CivicLens home page', link: '/', active: true },
+            { label: 'Sign In', ariaLabel: 'Sign in to CivicLens', link: '/login' },
+            { label: 'Register', ariaLabel: 'Register a citizen account', link: '/register' },
+            { label: 'Citizen', ariaLabel: 'Open Citizen Portal', link: '/citizen' },
+            { label: 'Command', ariaLabel: 'Open Command Center', link: '/dashboard' },
+            { label: 'Admin', ariaLabel: 'Open Admin Console', link: '/admin' },
+          ]}
+        />
+      </div>
+
+      {/* Desktop Swiss Institutional Masthead (>= md) */}
+      <header className="hidden border-b-4 border-[#000000] bg-[#FFFFFF] md:block">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-8">
           <div className="flex items-center gap-3">
             <span className="border-2 border-[#000000] bg-[#FF3000] px-2.5 py-1 font-mono text-xs font-black tracking-[0.18em] text-[#000000] uppercase">
@@ -41,8 +66,8 @@ export default function HomePage() {
             </span>
             <div>
               <span className="text-lg font-black tracking-tight uppercase">CivicLens</span>
-              <span className="ml-3 hidden font-mono text-[11px] font-bold tracking-[0.14em] text-[#000000]/70 uppercase md:inline">
-                MUNICIPAL GRIEVANCE & SLA COMMAND
+              <span className="ml-3 hidden font-mono text-[11px] font-bold tracking-[0.14em] text-[#000000]/70 uppercase lg:inline">
+                MUNICIPAL GRIEVANCE &amp; SLA COMMAND
               </span>
             </div>
           </div>

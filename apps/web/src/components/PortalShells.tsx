@@ -27,6 +27,7 @@ import {
 } from '@civiclens/types';
 import { NotificationsBellButton } from './NotificationsCenter';
 import { ComplaintDirectoryView } from './ComplaintWorkflowViews';
+import { StaggeredMenu, type StaggeredMenuItem } from './StaggeredMenu';
 
 function SignOutButton() {
   const router = useRouter();
@@ -89,9 +90,38 @@ export function CitizenShell({
     },
   ];
 
+  const mobileItems: StaggeredMenuItem[] = sections.flatMap((sec) =>
+    sec.items.map((item) => ({
+      label: item.label,
+      link: item.href,
+      active: item.active,
+    })),
+  );
+
   return (
     <div data-theme="light" className="min-h-screen bg-[#FFFFFF] text-[#000000] lg:flex">
+      <div className="lg:hidden">
+        <StaggeredMenu
+          position="right"
+          colors={['#000000', '#FF3000']}
+          accentColor="#FF3000"
+          brandTag="CL // CITIZEN"
+          brandTitle="Citizen Portal"
+          menuButtonColor="#FFFFFF"
+          openMenuButtonColor="#000000"
+          items={mobileItems}
+          displaySocials={false}
+          displayItemNumbering={true}
+          footerSlot={
+            <div className="flex items-center justify-between border-t-2 border-[#000000] pt-4">
+              <Badge variant="info">Citizen</Badge>
+              <SignOutButton />
+            </div>
+          }
+        />
+      </div>
       <Sidebar
+        className="hidden lg:flex"
         brandTitle="CivicLens"
         brandSubtitle="Citizen Services Portal"
         sections={sections}
@@ -197,9 +227,41 @@ export function CommandShell({
     },
   ];
 
+  const mobilePrimaryItems: StaggeredMenuItem[] = (sections[0]?.items ?? []).map((item) => ({
+    label: item.label,
+    link: item.href,
+    active: item.active,
+  }));
+  const mobileDeptLinks = DEPARTMENT_SEED_DATA.map((dept) => ({
+    label: dept.code,
+    link: `/dashboard/${dept.slug}`,
+  }));
+
   return (
     <div data-theme="light" className="min-h-screen bg-[#FFFFFF] text-[#000000] lg:flex">
+      <div className="lg:hidden">
+        <StaggeredMenu
+          position="right"
+          colors={['#000000', '#FF3000']}
+          accentColor="#FF3000"
+          brandTag="CL // COMMAND"
+          brandTitle="CivicLens Ops"
+          menuButtonColor="#FFFFFF"
+          openMenuButtonColor="#000000"
+          items={mobilePrimaryItems}
+          socialItems={mobileDeptLinks}
+          displaySocials={true}
+          displayItemNumbering={true}
+          footerSlot={
+            <div className="flex items-center justify-between border-t-2 border-[#000000] pt-4">
+              <Badge variant="warning">{badgeLabel}</Badge>
+              <SignOutButton />
+            </div>
+          }
+        />
+      </div>
       <Sidebar
+        className="hidden lg:flex"
         brandTitle="CivicLens Command"
         brandSubtitle="Municipal Operations & SLA Control"
         sections={sections}
