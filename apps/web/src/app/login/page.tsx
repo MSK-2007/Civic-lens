@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LoginForm } from '@/components/AuthForms';
@@ -8,20 +9,7 @@ export const metadata: Metadata = createPrivateRouteMetadata(
   'Sign in to your CivicLens citizen, officer, or administrator portal.',
 );
 
-export default async function LoginPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ next?: string; error?: string }>;
-}) {
-  const params = await searchParams;
-  const nextPath = typeof params.next === 'string' ? params.next : undefined;
-  const initialError =
-    typeof params.error === 'string'
-      ? params.error === 'account_inactive'
-        ? 'This CivicLens account is inactive or suspended. Please contact an administrator.'
-        : params.error
-      : null;
-
+export default function LoginPage() {
   return (
     <div className="min-h-screen bg-[#F7F8FC] text-[#20243A]">
       <header className="border-b border-[#E8EAF2] bg-white">
@@ -82,7 +70,9 @@ export default async function LoginPage({
           </aside>
 
           <div className="lg:col-span-7">
-            <LoginForm nextPath={nextPath} initialError={initialError} />
+            <Suspense fallback={null}>
+              <LoginForm />
+            </Suspense>
           </div>
         </div>
       </main>

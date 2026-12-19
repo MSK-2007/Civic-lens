@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import { cn } from '../utils';
+import { cn } from '../utils/cn.js';
 
 export interface DialogProps {
   open: boolean;

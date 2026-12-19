@@ -1,5 +1,5 @@
 import React from 'react';
-import { cn } from '../utils';
+import { cn } from '../utils/cn.js';
 
 export interface ErrorStateProps {
   title?: string;
@@ -15,7 +15,7 @@ export function ErrorState({
   message,
   action,
   onRetry,
-  retryLabel = 'Try again',
+  retryLabel = 'Retry',
   className,
 }: ErrorStateProps) {
   return (

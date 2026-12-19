@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { cn } from '../utils';
+import { cn } from '../utils/cn.js';
 
 export interface TabItem {
   id: string;

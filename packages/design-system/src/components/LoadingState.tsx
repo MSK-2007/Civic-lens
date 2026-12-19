@@ -1,5 +1,5 @@
 import React from 'react';
-import { cn } from '../utils';
+import { cn } from '../utils/cn.js';
 
 export interface LoadingStateProps {
   label?: string;

@@ -1,13 +1,21 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { createPublicPageMetadata } from '@/lib/seo';
+import { PRODUCTION_SITE_URL, SITE_NAME } from '@/lib/seo';
 
-export const metadata: Metadata = createPublicPageMetadata({
+export const metadata: Metadata = {
   title: 'About CivicLens',
   description:
     'Learn how CivicLens connects citizens and municipal departments for transparent civic issue reporting, prioritization, and resolution.',
-  path: '/about',
-});
+  alternates: {
+    canonical: '/about',
+  },
+  openGraph: {
+    title: `About ${SITE_NAME}`,
+    description:
+      'Learn how CivicLens connects citizens and municipal departments for transparent civic issue reporting, prioritization, and resolution.',
+    url: `${PRODUCTION_SITE_URL}/about`,
+  },
+};
 
 const PUBLIC_DEPARTMENTS = [
   {
@@ -83,7 +91,7 @@ export default function AboutPage() {
             About CivicLens
           </span>
           <h1 className="mt-4 max-w-3xl text-3xl font-extrabold tracking-tight sm:text-5xl">
-            Public issue reporting built for clarity and accountability.
+            Clear Civic Reporting & Trackable Resolution.
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-white/90 sm:text-lg">
             CivicLens connects residents directly with municipal departments so everyday civic
@@ -95,7 +103,17 @@ export default function AboutPage() {
         <section className="mt-12 grid gap-6 md:grid-cols-2">
           <div className="rounded-2xl border border-[#E8EAF2] bg-white p-7 shadow-xs">
             <h2 className="text-xl font-bold tracking-tight text-[#20243A]">
-              How it helps citizens
+              Why CivicLens Exists
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-[#73788C]">
+              Public issues often go unresolved when residents do not know which department is
+              responsible or cannot follow progress after reporting. CivicLens gives every complaint
+              a clear owner and timeline.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-[#E8EAF2] bg-white p-7 shadow-xs">
+            <h2 className="text-xl font-bold tracking-tight text-[#20243A]">
+              How Citizens Report Problems
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-[#73788C]">
               Submit reports with exact location details and supporting photos, receive a unique
@@ -105,7 +123,16 @@ export default function AboutPage() {
           </div>
           <div className="rounded-2xl border border-[#E8EAF2] bg-white p-7 shadow-xs">
             <h2 className="text-xl font-bold tracking-tight text-[#20243A]">
-              Transparent progress tracking
+              How Departments Manage Complaints
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-[#73788C]">
+              Authorized municipal officers review incoming reports by department, prioritize urgent
+              hazards, assign field teams, and update resolution milestones within SLA targets.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-[#E8EAF2] bg-white p-7 shadow-xs">
+            <h2 className="text-xl font-bold tracking-tight text-[#20243A]">
+              Transparency & Accountability
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-[#73788C]">
               Every status transition is recorded in a chronological timeline with notifications,
