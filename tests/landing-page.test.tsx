@@ -26,41 +26,50 @@ vi.mock('gsap', () => {
   };
 });
 
-describe('CivicLens Simplified Landing Page & About Us Navigation', () => {
-  it('removes unnecessary operational sections and keeps clean citizen links including About Us nav', () => {
+describe('CivicLens Minimal Landing Page & About Us Navigation', () => {
+  it('renders only minimal navigation, hero section, and minimal footer', () => {
     const { container } = render(<HomePage />);
 
+    // Exact Hero heading and description
     expect(
-      screen.getByRole('heading', { name: /Report Civic Problems\. Track Resolution\./i }),
+      screen.getByRole('heading', { name: 'REPORT CIVIC PROBLEMS. GET THEM RESOLVED.' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /Supported Civic Issues/i })).toBeInTheDocument();
+    expect(
+      screen.getByText('Report problems in your city and track their progress in one place.'),
+    ).toBeInTheDocument();
 
-    // Removed sections are absent from the homepage
-    expect(screen.queryByRole('heading', { name: /About CivicLens/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: /Citizen Features/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: /How It Works/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: /Live System Status/i })).not.toBeInTheDocument();
-    expect(container.textContent ?? '').not.toMatch(/OPERATIONAL SECTION/i);
+    // Only the two hero CTAs exist inside <main>
+    const main = container.querySelector('main');
+    expect(main).not.toBeNull();
+    const mainLinks = Array.from(main?.querySelectorAll('a') ?? []).map((a) => ({
+      text: a.textContent?.trim(),
+      href: a.getAttribute('href'),
+    }));
+    expect(mainLinks).toEqual([
+      { text: 'REPORT AN ISSUE', href: '/citizen/complaints/new' },
+      { text: 'SIGN IN', href: '/login' },
+    ]);
 
-    // Simplified hero feature cards present
-    expect(screen.getByText(/Trackable ID/i)).toBeInTheDocument();
-    expect(screen.getByText(/06 Categories/i)).toBeInTheDocument();
+    // Header & Footer contain About Us, Sign In, Register links
+    const allHrefs = Array.from(container.querySelectorAll('a')).map((a) => a.getAttribute('href'));
+    expect(allHrefs).toContain('/about');
+    expect(allHrefs).toContain('/login');
+    expect(allHrefs).toContain('/register');
+    expect(allHrefs).toContain('/citizen/complaints/new');
 
-    // Valid public navigation & citizen CTAs (including About Us link in nav)
-    const hrefs = Array.from(container.querySelectorAll('a')).map((a) => a.getAttribute('href'));
-    expect(hrefs).toContain('/about');
-    expect(hrefs).toContain('/citizen/complaints/new');
-    expect(hrefs).toContain('/citizen');
-    expect(hrefs).toContain('/login');
-    expect(hrefs).toContain('/register');
-
-    // No public officer/admin/command portal advertising
-    expect(hrefs).not.toContain('/dashboard');
-    expect(hrefs).not.toContain('/admin');
+    // Old operational sections, cards, and portal links are completely absent
     const pageText = container.textContent ?? '';
+    expect(pageText).not.toMatch(/OPERATIONAL SECTION/i);
+    expect(pageText).not.toMatch(/TRACKABLE ID/i);
+    expect(pageText).not.toMatch(/06 CATEGORIES/i);
+    expect(pageText).not.toMatch(/Supported Civic Issues/i);
+    expect(pageText).not.toMatch(/Citizen Features/i);
+    expect(pageText).not.toMatch(/How It Works/i);
+    expect(pageText).not.toMatch(/Live System Status/i);
     expect(pageText).not.toMatch(/Department Officer/i);
     expect(pageText).not.toMatch(/Administrator/i);
-    expect(pageText).not.toMatch(/Central Command/i);
+    expect(allHrefs).not.toContain('/dashboard');
+    expect(allHrefs).not.toContain('/admin');
   });
 
   it('renders dedicated /about page with factual purpose and no invented claims', () => {
