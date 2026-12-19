@@ -42,6 +42,7 @@ export default defineConfig({
       '@civiclens/shared': path.resolve(__dirname, 'packages/shared/src/index.ts'),
       'next/server': path.resolve(__dirname, 'apps/web/node_modules/next/server.js'),
       'next/headers': path.resolve(__dirname, 'apps/web/node_modules/next/headers.js'),
+      'next/navigation': path.resolve(__dirname, 'apps/web/node_modules/next/navigation.js'),
       'expo-secure-store': path.resolve(__dirname, 'tests/mocks/expo-secure-store.ts'),
     },
   },

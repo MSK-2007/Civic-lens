@@ -144,6 +144,8 @@ export function getDefaultHomeRouteForRole(role: UserRole): '/citizen' | '/dashb
   }
 }
 
+const AUTH_LOOP_PREFIXES = ['/login', '/register', '/forgot-password', '/verify-email', '/auth/'];
+
 export function sanitizeAuthRedirectPath(
   candidate: string | null | undefined,
   fallback: string = '/citizen',
@@ -155,5 +157,34 @@ export function sanitizeAuthRedirectPath(
   if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.includes('\\')) {
     return fallback;
   }
+  const pathnameOnly = trimmed.split('?')[0]?.split('#')[0] ?? trimmed;
+  if (
+    AUTH_LOOP_PREFIXES.some((prefix) => pathnameOnly === prefix || pathnameOnly.startsWith(prefix))
+  ) {
+    return fallback;
+  }
   return trimmed;
+}
+
+export function resolveAuthorizedRedirectPath(
+  role: UserRole,
+  requestedRedirect: string | null | undefined,
+): string {
+  const roleHome = getDefaultHomeRouteForRole(role);
+  const safePath = sanitizeAuthRedirectPath(requestedRedirect, roleHome);
+  const pathnameOnly = safePath.split('?')[0]?.split('#')[0] ?? safePath;
+
+  if (
+    (pathnameOnly === '/admin' || pathnameOnly.startsWith('/admin/')) &&
+    role !== 'administrator'
+  ) {
+    return roleHome;
+  }
+  if (
+    (pathnameOnly === '/dashboard' || pathnameOnly.startsWith('/dashboard/')) &&
+    role === 'citizen'
+  ) {
+    return roleHome;
+  }
+  return safePath;
 }

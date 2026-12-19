@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import {
   Button,
   Card,
@@ -25,7 +25,11 @@ import {
 } from '@civiclens/validation';
 import { createBrowserSupabaseClient } from '@civiclens/shared/supabase-browser';
 import { createApiClient, CivicLensApiClientError } from '@civiclens/api-client';
-import { sanitizeAuthRedirectPath } from '@civiclens/business-logic';
+import { resolveAuthorizedRedirectPath } from '@civiclens/business-logic';
+
+function navigateHard(target: string): void {
+  window.location.assign(target);
+}
 
 function PasswordVisibilityToggle({
   visible,
@@ -51,9 +55,6 @@ function SwissStatusNotice({ message, children }: { message: string; children?: 
       role="status"
       className="space-y-2 border-2 border-[#000000] border-l-8 border-l-[#000000] bg-[#F2F2F2] p-3.5 text-sm font-semibold text-[#000000]"
     >
-      <div className="font-mono text-[10px] font-black tracking-[0.16em] uppercase">
-        STATUS // DISPATCHED
-      </div>
       <p>{message}</p>
       {children}
     </div>
@@ -81,7 +82,6 @@ function mapLoginQueryError(code: string | null, detail: string | null): string 
 }
 
 export function LoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -89,13 +89,15 @@ export function LoginForm() {
   const [submitting, setSubmitting] = useState(false);
   const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(() =>
-    mapLoginQueryError(searchParams.get('error'), searchParams.get('message')),
+    mapLoginQueryError(searchParams?.get('error') ?? null, searchParams?.get('message') ?? null),
   );
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (submitting || googleSubmitting) return;
+
     setErrorMessage(null);
     setStatusMessage(null);
     setUnverifiedEmail(null);
@@ -107,6 +109,7 @@ export function LoginForm() {
     }
 
     setSubmitting(true);
+    let redirecting = false;
     try {
       const supabase = createBrowserSupabaseClient();
       const { error } = await supabase.auth.signInWithPassword({
@@ -126,20 +129,23 @@ export function LoginForm() {
         return;
       }
 
-      const apiClient = createApiClient({ baseUrl: window.location.origin });
+      const apiClient = createApiClient({ baseUrl: window.location.origin, timeoutMs: 12000 });
       const sessionData = await apiClient.getAuthMe();
-      await apiClient.recordSecurityEvent('auth.login', 'email').catch(() => undefined);
+
+      // Fire-and-forget security audit event so redirect is never blocked on an extra round-trip
+      void apiClient.recordSecurityEvent('auth.login', 'email').catch(() => undefined);
 
       const requestedRedirect = searchParams.get('redirectTo');
-      const target = requestedRedirect
-        ? sanitizeAuthRedirectPath(requestedRedirect, sessionData.defaultHomeRoute)
-        : sessionData.defaultHomeRoute;
+      const target = resolveAuthorizedRedirectPath(sessionData.role, requestedRedirect);
 
-      setStatusMessage(`Signed in as ${sessionData.role}. Redirecting...`);
-      router.push(target);
-      router.refresh();
+      redirecting = true;
+      setStatusMessage('Signed in. Opening your portal...');
+      navigateHard(target);
     } catch (err) {
-      if (err instanceof CivicLensApiClientError && err.code === 'FORBIDDEN') {
+      if (
+        err instanceof CivicLensApiClientError &&
+        (err.code === 'FORBIDDEN' || err.code === 'UNAUTHORIZED')
+      ) {
         try {
           const supabase = createBrowserSupabaseClient();
           await supabase.auth.signOut();
@@ -148,12 +154,12 @@ export function LoginForm() {
         }
       }
       setErrorMessage(
-        err instanceof Error
-          ? err.message
-          : 'Unable to authenticate with Supabase. Check environment configuration.',
+        err instanceof Error ? err.message : 'Unable to sign in right now. Please try again.',
       );
     } finally {
-      setSubmitting(false);
+      if (!redirecting) {
+        setSubmitting(false);
+      }
     }
   };
 
@@ -214,13 +220,8 @@ export function LoginForm() {
   return (
     <Card className="w-full">
       <CardHeader>
-        <div className="font-mono text-[10px] font-black tracking-[0.16em] uppercase">
-          01 // CREDENTIALS
-        </div>
         <CardTitle>Sign In to CivicLens</CardTitle>
-        <CardDescription>
-          Authenticate via Supabase Auth. Roles and permissions are verified server-side.
-        </CardDescription>
+        <CardDescription>Use your email and password or continue with Google.</CardDescription>
       </CardHeader>
       <form onSubmit={(e) => void handleSubmit(e)}>
         <CardContent className="space-y-5">
@@ -305,7 +306,6 @@ export function LoginForm() {
 }
 
 export function RegisterForm() {
-  const router = useRouter();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -365,9 +365,9 @@ export function RegisterForm() {
       }
 
       if (data.session) {
-        setStatusMessage('Account created and authenticated. Redirecting to Citizen Portal...');
-        router.push('/citizen');
-        router.refresh();
+        setStatusMessage('Account created. Opening Citizen Portal...');
+        navigateHard('/citizen');
+        return;
       } else {
         setPendingEmail(parsed.data.email);
         setStatusMessage(
@@ -410,14 +410,8 @@ export function RegisterForm() {
   return (
     <Card className="w-full">
       <CardHeader>
-        <div className="font-mono text-[10px] font-black tracking-[0.16em] uppercase">
-          01 // REGISTRATION FORM
-        </div>
         <CardTitle>Create Citizen Account</CardTitle>
-        <CardDescription>
-          New registrations are provisioned exclusively with the{' '}
-          <code className="font-mono font-bold">citizen</code> role via secure database trigger.
-        </CardDescription>
+        <CardDescription>Register to report civic issues and track updates.</CardDescription>
       </CardHeader>
       <form onSubmit={(e) => void handleSubmit(e)}>
         <CardContent className="space-y-4">
@@ -597,7 +591,6 @@ export function ForgotPasswordForm() {
 }
 
 export function ResetPasswordForm() {
-  const router = useRouter();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -655,12 +648,12 @@ export function ResetPasswordForm() {
       }
 
       const apiClient = createApiClient({ baseUrl: window.location.origin });
-      await apiClient.recordSecurityEvent('auth.password_reset', 'email').catch(() => undefined);
+      void apiClient.recordSecurityEvent('auth.password_reset', 'email').catch(() => undefined);
       await supabase.auth.signOut();
 
-      setStatusMessage('Password updated successfully. Redirecting to sign in...');
-      router.push('/login');
-      router.refresh();
+      setStatusMessage('Password updated. Returning to sign in...');
+      navigateHard('/login');
+      return;
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'Failed to update password.');
     } finally {

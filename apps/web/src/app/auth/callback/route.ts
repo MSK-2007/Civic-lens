@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import type { EmailOtpType } from '@supabase/supabase-js';
-import { getDefaultHomeRouteForRole, sanitizeAuthRedirectPath } from '@civiclens/business-logic';
+import { resolveAuthorizedRedirectPath } from '@civiclens/business-logic';
 import { createRequestSupabaseClient, recordUserSecurityEvent } from '@/lib/api-handler';
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
@@ -96,14 +96,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       provider,
     });
 
-    const roleHome = getDefaultHomeRouteForRole(profile.role);
-    let safeNext = sanitizeAuthRedirectPath(requestedNext, roleHome);
-    if (safeNext.startsWith('/admin') && profile.role !== 'administrator') {
-      safeNext = roleHome;
-    }
-    if (safeNext.startsWith('/dashboard') && profile.role === 'citizen') {
-      safeNext = roleHome;
-    }
+    const safeNext = resolveAuthorizedRedirectPath(profile.role, requestedNext);
     return NextResponse.redirect(new URL(safeNext, request.url));
   } catch {
     const loginUrl = new URL('/login', request.url);

@@ -154,16 +154,19 @@ export interface CivicLensApiClientConfig {
   baseUrl: string;
   getAccessToken?: () => Promise<string | null> | string | null;
   fetchImpl?: typeof fetch;
+  timeoutMs?: number;
 }
 
 export class CivicLensApiClient {
   private readonly baseUrl: string;
   private readonly getAccessToken?: () => Promise<string | null> | string | null;
   private readonly fetchImpl: typeof fetch;
+  private readonly timeoutMs: number;
 
   constructor(config: CivicLensApiClientConfig) {
     this.baseUrl = config.baseUrl.replace(/\/+$/, '');
     this.getAccessToken = config.getAccessToken;
+    this.timeoutMs = config.timeoutMs ?? 15000;
     const providedFetch = config.fetchImpl;
     this.fetchImpl = providedFetch
       ? providedFetch === globalThis.fetch
@@ -188,10 +191,31 @@ export class CivicLensApiClient {
     }
 
     const fetchFn = this.fetchImpl;
-    const response = await fetchFn(`${this.baseUrl}${path}`, {
-      ...init,
-      headers,
-    });
+    const controller =
+      typeof AbortController !== 'undefined' && !init.signal ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), this.timeoutMs) : null;
+
+    let response: Response;
+    try {
+      response = await fetchFn(`${this.baseUrl}${path}`, {
+        ...init,
+        headers,
+        signal: init.signal ?? controller?.signal,
+      });
+    } catch (error) {
+      if (controller?.signal.aborted) {
+        throw new CivicLensApiClientError({
+          code: 'SERVICE_UNAVAILABLE',
+          message: 'Request timed out. Please check your connection and try again.',
+          statusCode: 504,
+        });
+      }
+      throw error;
+    } finally {
+      if (timer) {
+        clearTimeout(timer);
+      }
+    }
 
     let payload: ApiResponse<T> | null = null;
     try {
@@ -236,6 +260,7 @@ export class CivicLensApiClient {
   public recordSecurityEvent(eventType: string, provider?: string): Promise<{ recorded: boolean }> {
     return this.request<{ recorded: boolean }>('/api/v1/auth/events', {
       method: 'POST',
+      keepalive: true,
       body: JSON.stringify({ eventType, provider }),
     });
   }

@@ -79,8 +79,11 @@ describe('CivicLens SEO, Indexing, Structured Data & OpenGraph Suite', () => {
 
   it('generates sitemap.xml containing only public indexable URLs and excluding all private routes', () => {
     const entries = sitemap();
-    expect(entries.length).toBe(1);
-    expect(entries[0]?.url).toBe(`${PRODUCTION_SITE_URL}/`);
+    expect(entries.length).toBe(2);
+    expect(entries.map((e) => e.url)).toEqual([
+      `${PRODUCTION_SITE_URL}/`,
+      `${PRODUCTION_SITE_URL}/about`,
+    ]);
     expect(entries[0]?.priority).toBe(1);
 
     const joined = entries.map((e) => e.url).join('\n');
