@@ -13,21 +13,19 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'border-2 border-[#000000] bg-[#000000] text-[#FFFFFF] hover:bg-[#FF3000] hover:text-[#000000] active:bg-[#FFFFFF] active:text-[#000000]',
-  secondary:
-    'border-2 border-[#000000] bg-[#F2F2F2] text-[#000000] hover:bg-[#000000] hover:text-[#FFFFFF]',
+    'bg-[#6C4CF1] text-[#FFFFFF] border border-[#6C4CF1] shadow-sm shadow-[#6C4CF1]/20 hover:bg-[#5B3BE0] hover:border-[#5B3BE0]',
+  secondary: 'bg-[#EEE9FF] text-[#6C4CF1] border border-[#EEE9FF] hover:bg-[#E1D7FF]',
   outline:
-    'border-2 border-[#000000] bg-[#FFFFFF] text-[#000000] hover:bg-[#000000] hover:text-[#FFFFFF]',
+    'bg-[#FFFFFF] text-[#20243A] border border-[#E8EAF2] hover:border-[#6C4CF1] hover:text-[#6C4CF1] hover:bg-[#F7F8FC]',
   ghost:
-    'border-2 border-transparent bg-transparent text-[#000000] hover:border-[#000000] hover:bg-[#F2F2F2]',
-  danger:
-    'border-2 border-[#000000] bg-[#FF3000] text-[#000000] hover:bg-[#000000] hover:text-[#FFFFFF]',
+    'bg-transparent text-[#73788C] border border-transparent hover:bg-[#F7F8FC] hover:text-[#20243A]',
+  danger: 'bg-[#E5484D] text-[#FFFFFF] border border-[#E5484D] shadow-sm hover:bg-[#D13B40]',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: 'min-h-11 px-3 py-2 text-xs tracking-[0.12em]',
-  md: 'min-h-11 px-5 py-2.5 text-xs tracking-[0.14em]',
-  lg: 'min-h-12 px-7 py-3 text-sm tracking-[0.14em]',
+  sm: 'min-h-10 px-3.5 py-2 text-xs',
+  md: 'min-h-11 px-5 py-2.5 text-sm',
+  lg: 'min-h-12 px-6 py-3 text-sm',
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
@@ -52,8 +50,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         disabled={disabled || isLoading}
         aria-busy={isLoading || undefined}
         className={cn(
-          'cl-focusable cl-mechanical inline-flex cursor-pointer items-center justify-center gap-2 rounded-none font-bold uppercase select-none',
-          'disabled:cursor-not-allowed disabled:opacity-45',
+          'cl-focusable cl-mechanical inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl font-semibold select-none',
+          'disabled:cursor-not-allowed disabled:opacity-50',
           variantClasses[variant],
           sizeClasses[size],
           className,
@@ -63,7 +61,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         {isLoading ? (
           <span
             aria-hidden="true"
-            className="inline-block h-3.5 w-3.5 border-2 border-current bg-transparent"
+            className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent"
           />
         ) : (
           leftIcon

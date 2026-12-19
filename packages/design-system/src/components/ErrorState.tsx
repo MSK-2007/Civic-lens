@@ -1,35 +1,54 @@
-import { Button } from './Button.js';
+import React from 'react';
+import { cn } from '../utils';
 
 export interface ErrorStateProps {
   title?: string;
   message: string;
+  action?: React.ReactNode;
   onRetry?: () => void;
   retryLabel?: string;
+  className?: string;
 }
 
 export function ErrorState({
   title = 'Something went wrong',
   message,
+  action,
   onRetry,
-  retryLabel = 'Retry',
+  retryLabel = 'Try again',
+  className,
 }: ErrorStateProps) {
   return (
     <div
       role="alert"
-      className="flex flex-col items-start gap-3 rounded-none border-2 border-[#000000] border-l-8 border-l-[#FF3000] bg-[#FFFFFF] p-5 text-left text-[#000000]"
+      className={cn(
+        'rounded-2xl border border-[#F5C2C4] bg-[#FEECEC] p-6 text-[#20243A]',
+        className,
+      )}
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="border-2 border-[#000000] bg-[#FF3000] px-2 py-0.5 font-mono text-[10px] font-black tracking-[0.16em] text-[#000000] uppercase">
-          ALERT
+      <div className="flex items-start gap-3">
+        <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#E5484D] text-xs font-bold text-white">
+          !
         </span>
-        <h3 className="text-sm font-black tracking-[0.06em] text-[#000000] uppercase">{title}</h3>
+        <div className="space-y-1">
+          <h3 className="text-base font-bold text-[#B4232A]">{title}</h3>
+          <p className="text-sm text-[#7A272B]">{message}</p>
+          {action || onRetry ? (
+            <div className="flex flex-wrap items-center gap-3 pt-3">
+              {onRetry ? (
+                <button
+                  type="button"
+                  onClick={onRetry}
+                  className="inline-flex min-h-9 cursor-pointer items-center justify-center rounded-xl bg-[#E5484D] px-4 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-[#D13B40]"
+                >
+                  {retryLabel}
+                </button>
+              ) : null}
+              {action}
+            </div>
+          ) : null}
+        </div>
       </div>
-      <p className="text-sm font-medium text-[#000000]">{message}</p>
-      {onRetry ? (
-        <Button variant="primary" size="sm" onClick={onRetry}>
-          {retryLabel}
-        </Button>
-      ) : null}
     </div>
   );
 }

@@ -1,167 +1,162 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { StaggeredMenu } from '@/components/StaggeredMenu';
-import { SITE_NAME } from '@/lib/seo';
+import { createPublicPageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  title: 'About Us',
+export const metadata: Metadata = createPublicPageMetadata({
+  title: 'About CivicLens',
   description:
-    'Learn what CivicLens is, why it exists, how citizens report civic issues, and how transparent complaint tracking improves accountability.',
-  alternates: {
-    canonical: '/about',
+    'Learn how CivicLens connects citizens and municipal departments for transparent civic issue reporting, prioritization, and resolution.',
+  path: '/about',
+});
+
+const PUBLIC_DEPARTMENTS = [
+  {
+    name: 'Roads & Infrastructure',
+    summary: 'Potholes, damaged pavements, and street surface hazards.',
+    accent: 'bg-[#EEE9FF] text-[#6C4CF1]',
   },
-};
+  {
+    name: 'Solid Waste Management',
+    summary: 'Missed waste pickups, overflowing bins, and illegal dumping.',
+    accent: 'bg-[#EAF2FF] text-[#235DC2]',
+  },
+  {
+    name: 'Water & Drainage',
+    summary: 'Water supply leaks, blocked drains, and localized flooding.',
+    accent: 'bg-[#E6F8F1] text-[#147A59]',
+  },
+  {
+    name: 'Electricity & Streetlights',
+    summary: 'Broken streetlights and public electrical safety hazards.',
+    accent: 'bg-[#FFF3DF] text-[#A66300]',
+  },
+  {
+    name: 'Environment & Parks',
+    summary: 'Fallen trees, green space maintenance, and urban environmental care.',
+    accent: 'bg-[#E6F8F1] text-[#147A59]',
+  },
+  {
+    name: 'Traffic & Mobility',
+    summary: 'Malfunctioning signals, damaged signage, and pedestrian crossing safety.',
+    accent: 'bg-[#FEECEC] text-[#B4232A]',
+  },
+];
 
 export default function AboutPage() {
   return (
-    <div className="min-h-screen bg-[#FFFFFF] text-[#000000]">
-      {/* Mobile Navigation (< md) */}
-      <div className="md:hidden">
-        <StaggeredMenu
-          position="right"
-          colors={['#000000', '#FF3000']}
-          accentColor="#FF3000"
-          brandTag="CL"
-          brandTitle={SITE_NAME}
-          menuButtonColor="#FFFFFF"
-          openMenuButtonColor="#000000"
-          displaySocials={false}
-          displayItemNumbering={true}
-          items={[
-            { label: 'Home', ariaLabel: 'Go to CivicLens home page', link: '/' },
-            { label: 'About Us', ariaLabel: 'Learn about CivicLens', link: '/about', active: true },
-            {
-              label: 'Report Issue',
-              ariaLabel: 'Report a civic issue',
-              link: '/citizen/complaints/new',
-            },
-            { label: 'Citizen Portal', ariaLabel: 'Open Citizen Portal', link: '/citizen' },
-            { label: 'Sign In', ariaLabel: 'Sign in to CivicLens', link: '/login' },
-            { label: 'Register', ariaLabel: 'Create a citizen account', link: '/register' },
-          ]}
-        />
-      </div>
-
-      {/* Desktop Header (>= md) */}
-      <header className="hidden border-b-4 border-[#000000] bg-[#FFFFFF] md:block">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-8">
-          <Link href="/" className="cl-focusable flex items-center gap-3">
-            <span className="border-2 border-[#000000] bg-[#FF3000] px-2.5 py-1 font-mono text-xs font-black tracking-[0.16em] text-[#000000] uppercase">
-              CL
+    <div className="min-h-screen bg-[#F7F8FC] text-[#20243A]">
+      <header className="border-b border-[#E8EAF2] bg-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
+          <Link href="/" className="flex items-center gap-2.5">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#6C4CF1] to-[#3985F7] text-sm font-bold text-white shadow-xs">
+              C
             </span>
-            <span className="text-lg font-black tracking-tight uppercase">{SITE_NAME}</span>
+            <span className="text-lg font-bold tracking-tight text-[#20243A]">CivicLens</span>
           </Link>
 
-          <nav aria-label="Public Top Navigation" className="flex flex-wrap items-center gap-2">
-            <Link
-              href="/"
-              className="cl-focusable cl-mechanical inline-flex min-h-11 items-center border-2 border-[#000000] bg-[#FFFFFF] px-4 py-2 text-xs font-bold tracking-[0.14em] text-[#000000] uppercase hover:bg-[#F2F2F2]"
-            >
-              Home
-            </Link>
-            <Link
-              href="/about"
-              aria-current="page"
-              className="cl-focusable cl-mechanical inline-flex min-h-11 items-center border-2 border-[#000000] bg-[#F2F2F2] px-4 py-2 text-xs font-bold tracking-[0.14em] text-[#000000] uppercase"
-            >
+          <nav
+            className="flex items-center gap-3 text-sm font-semibold"
+            aria-label="About navigation"
+          >
+            <Link href="/about" className="text-[#6C4CF1]">
               About Us
             </Link>
             <Link
               href="/login"
-              className="cl-focusable cl-mechanical inline-flex min-h-11 items-center border-2 border-[#000000] bg-[#FFFFFF] px-4 py-2 text-xs font-bold tracking-[0.14em] text-[#000000] uppercase hover:bg-[#000000] hover:text-[#FFFFFF]"
+              className="rounded-xl border border-[#E8EAF2] bg-white px-4 py-2 text-[#20243A] transition-colors hover:bg-[#F7F8FC]"
             >
               Sign In
             </Link>
             <Link
-              href="/citizen/complaints/new"
-              className="cl-focusable cl-mechanical inline-flex min-h-11 items-center border-2 border-[#000000] bg-[#000000] px-4 py-2 text-xs font-bold tracking-[0.14em] text-[#FFFFFF] uppercase hover:bg-[#FF3000] hover:text-[#000000]"
+              href="/register"
+              className="rounded-xl bg-[#6C4CF1] px-4 py-2 text-white shadow-xs transition-colors hover:bg-[#5B3CE0]"
             >
-              Report an Issue
+              Register
             </Link>
           </nav>
         </div>
       </header>
 
-      <main id="main-content" className="mx-auto max-w-6xl space-y-10 px-5 py-10 sm:px-8 lg:py-14">
-        <section className="border-4 border-[#000000] bg-[#FFFFFF] p-6 sm:p-10">
-          <span className="inline-block border-2 border-[#000000] bg-[#FF3000] px-2.5 py-1 font-mono text-xs font-black tracking-[0.14em] text-[#000000] uppercase">
+      <main id="main-content" className="mx-auto max-w-6xl px-5 py-12 sm:px-8 sm:py-16">
+        <section className="rounded-3xl bg-gradient-to-br from-[#6C4CF1] via-[#5960F5] to-[#3985F7] p-8 text-white shadow-sm sm:p-12">
+          <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white">
             About CivicLens
           </span>
-          <h1 className="mt-5 text-4xl leading-[0.98] font-black tracking-tight uppercase sm:text-5xl">
-            Clear Civic Reporting &amp; Trackable Resolution.
+          <h1 className="mt-4 max-w-3xl text-3xl font-extrabold tracking-tight sm:text-5xl">
+            Public issue reporting built for clarity and accountability.
           </h1>
-          <p className="mt-4 max-w-3xl text-base font-medium leading-relaxed text-[#000000]/85">
-            CivicLens is a Smart Civic Issue Reporting and Management System designed to connect
-            citizens with municipal departments through structured complaint submission and
-            transparent status tracking.
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-white/90 sm:text-lg">
+            CivicLens connects residents directly with municipal departments so everyday civic
+            issues are documented, prioritized, and tracked transparently from submission to
+            resolution.
           </p>
         </section>
 
-        <section className="grid gap-6 md:grid-cols-2">
-          <div className="border-2 border-[#000000] bg-[#FFFFFF] p-6">
-            <h2 className="border-b-2 border-[#000000] pb-2 text-lg font-black tracking-tight uppercase">
-              Why CivicLens Exists
+        <section className="mt-12 grid gap-6 md:grid-cols-2">
+          <div className="rounded-2xl border border-[#E8EAF2] bg-white p-7 shadow-xs">
+            <h2 className="text-xl font-bold tracking-tight text-[#20243A]">
+              How it helps citizens
             </h2>
-            <p className="mt-3 text-sm font-medium leading-relaxed text-[#000000]/85">
-              Everyday public problems—damaged roads, water leaks, uncollected waste, power outages,
-              or traffic hazards—are harder to resolve when reports lack clear details or citizens
-              cannot see progress. CivicLens provides one straightforward platform for submitting
-              accurate reports and following updates.
+            <p className="mt-3 text-sm leading-relaxed text-[#73788C]">
+              Submit reports with exact location details and supporting photos, receive a unique
+              reference ID, and follow status updates as municipal teams review and resolve each
+              issue.
             </p>
           </div>
-
-          <div className="border-2 border-[#000000] bg-[#F2F2F2] p-6">
-            <h2 className="border-b-2 border-[#000000] pb-2 text-lg font-black tracking-tight uppercase">
-              How Citizens Report Problems
+          <div className="rounded-2xl border border-[#E8EAF2] bg-white p-7 shadow-xs">
+            <h2 className="text-xl font-bold tracking-tight text-[#20243A]">
+              Transparent progress tracking
             </h2>
-            <p className="mt-3 text-sm font-medium leading-relaxed text-[#000000]/85">
-              Citizens select a service category, describe the issue, add location details and
-              supporting photos or documents, and receive a unique complaint reference number. Every
-              update appears inside the citizen portal with timestamps and notifications.
-            </p>
-          </div>
-
-          <div className="border-2 border-[#000000] bg-[#F2F2F2] p-6">
-            <h2 className="border-b-2 border-[#000000] pb-2 text-lg font-black tracking-tight uppercase">
-              How Departments Manage Complaints
-            </h2>
-            <p className="mt-3 text-sm font-medium leading-relaxed text-[#000000]/85">
-              Complaints are routed to six service areas—Roads, Water, Waste Management,
-              Electricity, Environment, and Traffic—where authorized staff can review details,
-              assign work, update status, and monitor response timelines.
-            </p>
-          </div>
-
-          <div className="border-2 border-[#000000] bg-[#FFFFFF] p-6">
-            <h2 className="border-b-2 border-[#000000] pb-2 text-lg font-black tracking-tight uppercase">
-              Transparency &amp; Accountability
-            </h2>
-            <p className="mt-3 text-sm font-medium leading-relaxed text-[#000000]/85">
-              Every status change is recorded in an append-only history trail, giving residents a
-              verifiable record of actions taken from initial submission through resolution.
+            <p className="mt-3 text-sm leading-relaxed text-[#73788C]">
+              Every status transition is recorded in a chronological timeline with notifications,
+              giving residents clear visibility without guesswork.
             </p>
           </div>
         </section>
 
-        <section className="flex flex-wrap items-center justify-between gap-4 border-4 border-[#000000] bg-[#000000] p-6 text-[#FFFFFF]">
+        <section className="mt-12">
+          <h2 className="text-2xl font-bold tracking-tight text-[#20243A]">
+            Supported Civic Categories
+          </h2>
+          <p className="mt-1 text-sm text-[#73788C]">
+            Six dedicated municipal service areas routed directly to the right department.
+          </p>
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {PUBLIC_DEPARTMENTS.map((dept) => (
+              <div
+                key={dept.name}
+                className="rounded-2xl border border-[#E8EAF2] bg-white p-6 shadow-xs transition-shadow hover:shadow-md"
+              >
+                <span
+                  className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${dept.accent}`}
+                >
+                  {dept.name}
+                </span>
+                <p className="mt-3 text-sm leading-relaxed text-[#73788C]">{dept.summary}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="mt-12 flex flex-col items-start justify-between gap-4 rounded-2xl border border-[#E8EAF2] bg-white p-8 shadow-xs sm:flex-row sm:items-center">
           <div>
-            <h2 className="text-xl font-black tracking-tight uppercase">Ready to get started?</h2>
-            <p className="mt-1 text-sm text-[#FFFFFF]/80">
-              Submit a new civic report or open the citizen portal to track an existing complaint.
+            <h2 className="text-xl font-bold text-[#20243A]">Ready to report an issue?</h2>
+            <p className="mt-1 text-sm text-[#73788C]">
+              Submit a civic report or sign in to track your existing complaints.
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
             <Link
               href="/citizen/complaints/new"
-              className="cl-focusable cl-mechanical inline-flex min-h-11 items-center border-2 border-[#FF3000] bg-[#FF3000] px-5 py-2 text-xs font-black tracking-[0.14em] text-[#000000] uppercase hover:bg-[#FFFFFF] hover:border-[#FFFFFF]"
+              className="cl-focusable inline-flex min-h-11 items-center rounded-xl bg-[#6C4CF1] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#5B3CE0]"
             >
-              Report an Issue
+              Report an Issue →
             </Link>
             <Link
-              href="/citizen"
-              className="cl-focusable cl-mechanical inline-flex min-h-11 items-center border-2 border-[#FFFFFF] bg-[#000000] px-5 py-2 text-xs font-bold tracking-[0.14em] text-[#FFFFFF] uppercase hover:bg-[#FFFFFF] hover:text-[#000000]"
+              href="/login"
+              className="cl-focusable inline-flex min-h-11 items-center rounded-xl border border-[#E8EAF2] bg-white px-5 py-2.5 text-sm font-semibold text-[#20243A] transition-colors hover:bg-[#F7F8FC]"
             >
-              Citizen Portal
+              Sign In
             </Link>
           </div>
         </section>

@@ -451,10 +451,10 @@ export function StaggeredMenu({
             />
           ) : (
             <>
-              <span className="border-2 border-[#000000] bg-[#FF3000] px-2 py-0.5 font-mono text-[11px] font-black tracking-[0.16em] text-[#000000] uppercase">
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-[#6C4CF1] to-[#3985F7] text-xs font-bold text-white">
                 {brandTag}
               </span>
-              <span className="truncate text-base font-black tracking-tight uppercase">
+              <span className="truncate text-base font-bold tracking-tight text-[#20243A]">
                 {brandTitle}
               </span>
             </>

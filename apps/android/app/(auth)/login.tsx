@@ -124,11 +124,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <ScreenShell
-      sectionCode="AUTH // 01"
-      title="Sign In"
-      subtitle="Supabase Auth backed by SecureStore encrypted storage"
-    >
+    <ScreenShell title="Sign In" subtitle="Access your CivicLens account">
       {authNotice ? <ErrorBanner message={authNotice} /> : null}
       {errorMessage ? <ErrorBanner message={errorMessage} /> : null}
       {statusMessage ? <SuccessBanner message={statusMessage} /> : null}
@@ -142,7 +138,7 @@ export default function LoginScreen() {
         </Pressable>
       ) : null}
 
-      <InfoCard numberTag="01 // CREDENTIALS" title="Account Credentials">
+      <InfoCard title="Account Credentials">
         <View style={swissStyles.field}>
           <Text style={swissStyles.label}>Email</Text>
           <TextInput
@@ -150,7 +146,7 @@ export default function LoginScreen() {
             autoCapitalize="none"
             keyboardType="email-address"
             placeholder="citizen@example.org"
-            placeholderTextColor={swissPalette.black}
+            placeholderTextColor={swissPalette.textSecondary}
             value={email}
             onChangeText={setEmail}
           />
@@ -161,7 +157,7 @@ export default function LoginScreen() {
             style={swissStyles.input}
             secureTextEntry={!showPassword}
             placeholder="Enter your password"
-            placeholderTextColor={swissPalette.black}
+            placeholderTextColor={swissPalette.textSecondary}
             value={password}
             onChangeText={setPassword}
           />

@@ -118,7 +118,7 @@ export default function RegisterScreen() {
         </Pressable>
       ) : null}
 
-      <InfoCard numberTag="01 // CITIZEN INTAKE" title="Citizen Details">
+      <InfoCard title="Citizen Details">
         <View style={swissStyles.field}>
           <Text style={swissStyles.label}>Full Name</Text>
           <TextInput
@@ -179,8 +179,8 @@ export default function RegisterScreen() {
           <Switch
             value={acceptTerms}
             onValueChange={setAcceptTerms}
-            trackColor={{ false: swissPalette.muted, true: swissPalette.red }}
-            thumbColor={swissPalette.black}
+            trackColor={{ false: swissPalette.border, true: swissPalette.primary }}
+            thumbColor={swissPalette.white}
           />
           <Text style={styles.termsText}>
             I accept the CivicLens Terms of Service and Privacy Policy.
@@ -210,15 +210,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     marginTop: 6,
-    borderWidth: 2,
-    borderColor: swissPalette.black,
-    backgroundColor: swissPalette.muted,
-    padding: 10,
+    borderWidth: 1,
+    borderColor: swissPalette.border,
+    borderRadius: 12,
+    backgroundColor: swissPalette.background,
+    padding: 12,
   },
   termsText: {
     flex: 1,
     fontSize: 12,
-    fontWeight: '600',
-    color: swissPalette.black,
+    fontWeight: '500',
+    color: swissPalette.textSecondary,
   },
 });

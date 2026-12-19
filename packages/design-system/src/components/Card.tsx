@@ -6,21 +6,12 @@ export interface CardProps extends HTMLAttributes<HTMLDivElement> {
   muted?: boolean;
 }
 
-const patternClasses: Record<NonNullable<CardProps['pattern']>, string> = {
-  none: '',
-  grid: 'swiss-grid-pattern',
-  dots: 'swiss-dots',
-  diagonal: 'swiss-diagonal',
-  noise: 'swiss-noise',
-};
-
-export function Card({ className, pattern = 'none', muted = false, ...props }: CardProps) {
+export function Card({ className, muted = false, ...props }: CardProps) {
   return (
     <div
       className={cn(
-        'rounded-none border-2 border-[#000000] text-left text-[#000000]',
-        muted ? 'bg-[#F2F2F2]' : 'bg-[#FFFFFF]',
-        patternClasses[pattern],
+        'rounded-2xl border border-[#E8EAF2] text-left text-[#20243A] shadow-sm',
+        muted ? 'bg-[#F7F8FC]' : 'bg-[#FFFFFF]',
         className,
       )}
       {...props}
@@ -31,10 +22,7 @@ export function Card({ className, pattern = 'none', muted = false, ...props }: C
 export function CardHeader({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn(
-        'flex flex-col gap-1.5 border-b-2 border-[#000000] bg-[#FFFFFF] p-5',
-        className,
-      )}
+      className={cn('flex flex-col gap-1 border-b border-[#E8EAF2] px-6 py-4', className)}
       {...props}
     />
   );
@@ -42,26 +30,23 @@ export function CardHeader({ className, ...props }: HTMLAttributes<HTMLDivElemen
 
 export function CardTitle({ className, ...props }: HTMLAttributes<HTMLHeadingElement>) {
   return (
-    <h3
-      className={cn('text-lg font-extrabold tracking-tight text-[#000000] uppercase', className)}
-      {...props}
-    />
+    <h3 className={cn('text-base font-bold tracking-tight text-[#20243A]', className)} {...props} />
   );
 }
 
 export function CardDescription({ className, ...props }: HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn('text-sm font-normal text-[#000000]/75', className)} {...props} />;
+  return <p className={cn('text-sm font-normal text-[#73788C]', className)} {...props} />;
 }
 
 export function CardContent({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('p-5', className)} {...props} />;
+  return <div className={cn('p-6', className)} {...props} />;
 }
 
 export function CardFooter({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(
-        'flex flex-wrap items-center gap-3 border-t-2 border-[#000000] bg-[#F2F2F2] px-5 py-3.5',
+        'flex flex-wrap items-center gap-3 rounded-b-2xl border-t border-[#E8EAF2] bg-[#F7F8FC] px-6 py-4',
         className,
       )}
       {...props}

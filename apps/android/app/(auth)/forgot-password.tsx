@@ -46,14 +46,10 @@ export default function ForgotPasswordScreen() {
   };
 
   return (
-    <ScreenShell
-      sectionCode="AUTH // 03"
-      title="Recover Password"
-      subtitle="Send a Supabase password reset link"
-    >
+    <ScreenShell title="Recover Password" subtitle="Send a password reset link to your email">
       {errorMessage ? <ErrorBanner message={errorMessage} /> : null}
       {successMessage ? <SuccessBanner message={successMessage} /> : null}
-      <InfoCard numberTag="01 // DISPATCH" title="Registered Email">
+      <InfoCard title="Registered Email">
         <View style={swissStyles.field}>
           <Text style={swissStyles.label}>Email</Text>
           <TextInput

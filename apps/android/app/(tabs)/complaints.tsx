@@ -99,9 +99,8 @@ export default function ComplaintsListScreen() {
 
   return (
     <ScreenShell
-      sectionCode={isCommandRole ? 'OPS // QUEUE' : 'CITIZEN // TRACK'}
       title={role === 'citizen' ? 'My Complaints' : 'Operational Queue'}
-      subtitle="Live PostgreSQL SLA triage, priority, escalation & status filters"
+      subtitle="Live SLA triage, priority, and status filters"
     >
       {isCommandRole ? (
         <View style={styles.scopeRow}>
@@ -130,7 +129,7 @@ export default function ComplaintsListScreen() {
         </View>
       ) : null}
 
-      <InfoCard numberTag="01 // TRIAGE FILTERS" title="Search, SLA & Priority Filters">
+      <InfoCard title="Search & Filters">
         <TextInput
           style={styles.input}
           value={search}
@@ -359,11 +358,10 @@ export default function ComplaintsListScreen() {
 const styles = StyleSheet.create({
   scopeRow: { flexDirection: 'row', gap: 8 },
   filterHeader: {
-    fontSize: 10,
-    fontWeight: '900',
-    letterSpacing: 1.4,
-    color: swissPalette.black,
-    marginTop: 4,
+    fontSize: 12,
+    fontWeight: '700',
+    color: swissPalette.textSecondary,
+    marginTop: 6,
   },
   input: swissStyles.input,
   chipWrap: swissStyles.chipWrap,
@@ -375,70 +373,65 @@ const styles = StyleSheet.create({
   refreshBtnText: swissStyles.secondaryButtonText,
   list: { gap: 12, paddingBottom: 24 },
   itemCard: {
-    backgroundColor: swissPalette.white,
+    backgroundColor: swissPalette.surface,
     borderWidth: swissGeometry.borderStandard,
-    borderColor: swissPalette.black,
-    borderRadius: 0,
-    padding: 14,
-    gap: 6,
+    borderColor: swissPalette.border,
+    borderRadius: swissGeometry.radiusCard,
+    padding: 16,
+    gap: 8,
   },
   itemHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    borderBottomWidth: 2,
-    borderBottomColor: swissPalette.black,
-    paddingBottom: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: swissPalette.border,
+    paddingBottom: 8,
   },
-  refText: { fontSize: 12, fontWeight: '900', letterSpacing: 1, color: swissPalette.black },
+  refText: { fontSize: 12, fontWeight: '700', color: swissPalette.primary },
   deptBadge: {
-    fontSize: 10,
-    fontWeight: '900',
-    letterSpacing: 1,
-    color: swissPalette.black,
-    backgroundColor: swissPalette.muted,
-    borderWidth: 2,
-    borderColor: swissPalette.black,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 0,
+    fontSize: 11,
+    fontWeight: '700',
+    color: swissPalette.primary,
+    backgroundColor: swissPalette.softPurple,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: swissGeometry.radiusPill,
+    overflow: 'hidden',
   },
-  itemTitle: { fontSize: 15, fontWeight: '800', color: swissPalette.black },
+  itemTitle: { fontSize: 15, fontWeight: '700', color: swissPalette.textPrimary },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 2 },
   badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 },
   statusText: {
-    fontSize: 11,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    color: swissPalette.black,
-    opacity: 0.85,
+    fontSize: 12,
+    fontWeight: '600',
+    color: swissPalette.textSecondary,
   },
   slaBadge: {
-    fontSize: 10,
-    fontWeight: '900',
-    textTransform: 'uppercase',
-    color: swissPalette.black,
-    backgroundColor: swissPalette.muted,
-    borderWidth: 1,
-    borderColor: swissPalette.black,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
+    fontSize: 11,
+    fontWeight: '700',
+    color: swissPalette.textPrimary,
+    backgroundColor: swissPalette.background,
+    borderRadius: swissGeometry.radiusPill,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    overflow: 'hidden',
   },
   slaBadgeUrgent: {
-    backgroundColor: swissPalette.red,
+    backgroundColor: swissPalette.softRed,
+    color: '#B4232A',
   },
   overdueText: {
-    fontSize: 10,
-    color: swissPalette.black,
-    backgroundColor: swissPalette.red,
-    borderWidth: 1,
-    borderColor: swissPalette.black,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    fontWeight: '900',
-    textTransform: 'uppercase',
+    fontSize: 11,
+    color: '#B4232A',
+    backgroundColor: swissPalette.softRed,
+    borderRadius: swissGeometry.radiusPill,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    fontWeight: '700',
+    overflow: 'hidden',
   },
-  assigneeText: { fontSize: 11, fontWeight: '600', color: swissPalette.black, opacity: 0.75 },
+  assigneeText: { fontSize: 12, fontWeight: '500', color: swissPalette.textSecondary },
   paginationRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -448,5 +441,5 @@ const styles = StyleSheet.create({
   pageBtn: swissStyles.secondaryButton,
   pageBtnDisabled: swissStyles.buttonDisabled,
   pageBtnText: swissStyles.secondaryButtonText,
-  pageInfo: { fontSize: 11, fontWeight: '800', color: swissPalette.black },
+  pageInfo: { fontSize: 12, fontWeight: '600', color: swissPalette.textSecondary },
 });

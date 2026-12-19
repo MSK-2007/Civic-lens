@@ -156,11 +156,11 @@ export function NotificationsBellButton({
       >
         <span>Alerts</span>
         {unreadCount > 0 ? (
-          <span className="border border-[#000000] bg-[#FF3000] px-1.5 py-0.5 font-mono text-[10px] font-black text-[#000000]">
+          <span className="rounded-full bg-[#6C4CF1] px-2 py-0.5 text-[11px] font-bold text-white">
             {unreadCount}
           </span>
         ) : (
-          <span className="border border-[#000000] bg-[#F2F2F2] px-1.5 py-0.5 font-mono text-[10px] font-black text-[#000000]">
+          <span className="rounded-full bg-[#F7F8FC] px-2 py-0.5 text-[11px] font-semibold text-[#73788C]">
             0
           </span>
         )}
@@ -202,23 +202,23 @@ export function NotificationsBellButton({
             items.map((n) => (
               <div
                 key={n.id}
-                className={`border-2 border-[#000000] p-3.5 text-sm ${
-                  n.isRead ? 'bg-[#FFFFFF]' : 'border-l-8 border-l-[#FF3000] bg-[#F2F2F2]'
+                className={`rounded-xl border p-3.5 text-sm transition-colors ${
+                  n.isRead ? 'border-[#E8EAF2] bg-white' : 'border-[#D9cffc] bg-[#EEE9FF]/50'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="font-bold tracking-tight text-[#000000] uppercase">{n.title}</div>
-                  {!n.isRead ? <Badge variant="urgent">Unread</Badge> : null}
+                  <div className="font-bold text-[#20243A]">{n.title}</div>
+                  {!n.isRead ? <Badge variant="purple">Unread</Badge> : null}
                 </div>
-                <p className="mt-1 text-xs font-medium text-[#000000]/80">{n.body}</p>
-                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#000000]/20 pt-2 text-[11px] font-semibold tracking-[0.06em] text-[#000000]/75 uppercase">
-                  <span className="font-mono">{formatTimestamp(n.createdAt)}</span>
+                <p className="mt-1 text-xs leading-relaxed text-[#73788C]">{n.body}</p>
+                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E8EAF2] pt-2 text-xs text-[#73788C]">
+                  <span>{formatTimestamp(n.createdAt)}</span>
                   <div className="flex items-center gap-3">
                     {n.complaintId ? (
                       <Link
                         href={getComplaintHrefForRole(role, n.complaintId)}
                         onClick={() => setOpen(false)}
-                        className="font-extrabold text-[#000000] underline decoration-2 underline-offset-4 hover:bg-[#FF3000]"
+                        className="font-semibold text-[#6C4CF1] hover:underline"
                       >
                         Open complaint →
                       </Link>
@@ -227,7 +227,7 @@ export function NotificationsBellButton({
                       <button
                         type="button"
                         onClick={() => void handleMarkRead(n.id)}
-                        className="cursor-pointer font-extrabold text-[#000000] underline decoration-2 underline-offset-4 hover:bg-[#000000] hover:text-[#FFFFFF]"
+                        className="cursor-pointer font-semibold text-[#20243A] hover:text-[#6C4CF1]"
                       >
                         Mark read
                       </button>

@@ -74,10 +74,9 @@ export default function NotificationsScreen() {
       {error ? <ErrorBanner message={error} /> : null}
 
       {loading ? (
-        <ActivityIndicator size="large" color={swissPalette.red} />
+        <ActivityIndicator size="large" color={swissPalette.primary} />
       ) : items.length === 0 ? (
         <InfoCard
-          numberTag="00 // EMPTY"
           muted
           title="No Notifications Yet"
           description="Submissions, assignments, and status changes will appear here automatically."
@@ -115,34 +114,32 @@ const styles = StyleSheet.create({
   topActions: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
   list: { gap: 10, paddingBottom: 24 },
   card: {
-    backgroundColor: swissPalette.white,
+    backgroundColor: swissPalette.surface,
     borderWidth: swissGeometry.borderStandard,
-    borderColor: swissPalette.black,
-    borderRadius: 0,
-    padding: 14,
+    borderColor: swissPalette.border,
+    borderRadius: swissGeometry.radiusCard,
+    padding: 16,
     gap: 6,
   },
   cardUnread: {
-    borderLeftWidth: 8,
-    borderLeftColor: swissPalette.red,
-    backgroundColor: swissPalette.muted,
+    borderColor: '#D9CFFC',
+    backgroundColor: swissPalette.softPurple,
   },
   title: {
-    fontSize: 13,
-    fontWeight: '900',
-    textTransform: 'uppercase',
-    color: swissPalette.black,
+    fontSize: 14,
+    fontWeight: '700',
+    color: swissPalette.textPrimary,
   },
-  body: { fontSize: 13, color: swissPalette.black, opacity: 0.85 },
+  body: { fontSize: 13, color: swissPalette.textSecondary, lineHeight: 19 },
   footer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: 6,
+    marginTop: 8,
     borderTopWidth: 1,
-    borderTopColor: swissPalette.black,
-    paddingTop: 6,
+    borderTopColor: swissPalette.border,
+    paddingTop: 8,
   },
-  date: { fontSize: 10, fontWeight: '700', color: swissPalette.black, opacity: 0.7 },
+  date: { fontSize: 11, fontWeight: '500', color: swissPalette.textSecondary },
   links: { flexDirection: 'row', gap: 14 },
 });

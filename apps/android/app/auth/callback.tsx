@@ -68,20 +68,12 @@ export default function AndroidAuthCallbackScreen() {
   }, [refreshProfile, router, url]);
 
   return (
-    <ScreenShell
-      sectionCode="AUTH // CB"
-      title="Completing Sign-In"
-      subtitle="Verifying Supabase deep-link callback"
-    >
+    <ScreenShell title="Completing Sign-In" subtitle="Verifying your session">
       {error ? (
         <ErrorBanner message={error} />
       ) : (
-        <InfoCard
-          numberTag="SESSION EXCHANGE"
-          title="Authenticating"
-          description="Exchanging session credentials securely."
-        >
-          <ActivityIndicator size="small" color={swissPalette.red} />
+        <InfoCard title="Authenticating" description="Signing you in securely.">
+          <ActivityIndicator size="small" color={swissPalette.primary} />
         </InfoCard>
       )}
     </ScreenShell>

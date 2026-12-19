@@ -1,188 +1,51 @@
 /*
- * CivicLens — Swiss International Typographic Style Tokens
- * Strict 4-color system:
- *   Background / Surface : #FFFFFF
- *   Foreground / Border  : #000000
- *   Muted Surface        : #F2F2F2
- *   Functional Accent    : #FF3000 (Swiss Red)
- * Zero border-radius, zero drop-shadows, zero gradients.
+ * CivicLens — Modern Public-Service Design System Tokens
  */
 
 :root,
 [data-theme='light'],
 [data-theme='dark'] {
-  --cl-swiss-white: #ffffff;
-  --cl-swiss-black: #000000;
-  --cl-swiss-muted: #f2f2f2;
-  --cl-swiss-red: #ff3000;
-
-  --cl-bg: #ffffff;
-  --cl-surface: #ffffff;
-  --cl-surface-muted: #f2f2f2;
-  --cl-border: #000000;
-  --cl-border-strong: #000000;
-  --cl-text: #000000;
-  --cl-text-muted: rgba(0, 0, 0, 0.72);
-
-  /* Primary interactive surface: solid black block, crisp white ink */
-  --cl-primary: #000000;
-  --cl-primary-hover: #ff3000;
+  --cl-primary: #6c4cf1;
+  --cl-primary-hover: #5b3be0;
   --cl-primary-fg: #ffffff;
-  --cl-primary-hover-fg: #000000;
+  --cl-secondary: #3985f7;
+  --cl-coral: #ff6b6b;
+  --cl-success: #20b486;
+  --cl-warning: #f5a623;
+  --cl-critical: #e5484d;
 
-  /* Swiss Red functional accent: black ink on #FF3000 exceeds 4.5:1 WCAG AA */
-  --cl-accent: #ff3000;
-  --cl-accent-fg: #000000;
+  --cl-bg: #f7f8fc;
+  --cl-surface: #ffffff;
+  --cl-surface-muted: #f7f8fc;
+  --cl-border: #e8eaf2;
+  --cl-text: #20243a;
+  --cl-text-muted: #73788c;
 
-  /* Semantic tokens strictly mapped to monochrome + Swiss Red */
-  --cl-urgent: #ff3000;
-  --cl-urgent-bg: #ff3000;
-  --cl-urgent-fg: #000000;
+  --cl-soft-purple: #eee9ff;
+  --cl-soft-blue: #eaf2ff;
+  --cl-soft-green: #e6f8f1;
+  --cl-soft-orange: #fff3df;
+  --cl-soft-red: #feecec;
 
-  --cl-warning: #000000;
-  --cl-warning-bg: #f2f2f2;
-  --cl-warning-fg: #000000;
-
-  --cl-resolved: #000000;
-  --cl-resolved-bg: #ffffff;
-  --cl-resolved-fg: #000000;
-
-  --cl-info: #000000;
-  --cl-info-bg: #f2f2f2;
-  --cl-info-fg: #000000;
-
-  --cl-focus-ring: #ff3000;
-  --cl-radius: 0px;
-  --cl-border-width: 2px;
-  --cl-border-heavy: 4px;
+  --cl-focus-ring: #6c4cf1;
+  --cl-radius: 12px;
   --cl-font-sans: var(--font-inter), 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
   --cl-transition: 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
-/* Swiss Typographic Scale */
-.swiss-display {
-  font-family: var(--cl-font-sans);
-  font-size: clamp(2.5rem, 6.5vw, 5.5rem);
-  font-weight: 900;
-  line-height: 0.92;
-  letter-spacing: -0.04em;
-  text-transform: uppercase;
-}
-
-.swiss-h1 {
-  font-family: var(--cl-font-sans);
-  font-size: clamp(2rem, 4vw, 3.5rem);
-  font-weight: 900;
-  line-height: 0.96;
-  letter-spacing: -0.03em;
-  text-transform: uppercase;
-}
-
-.swiss-h2 {
-  font-family: var(--cl-font-sans);
-  font-size: clamp(1.375rem, 2.5vw, 2.25rem);
-  font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-  text-transform: uppercase;
-}
-
-.swiss-h3 {
-  font-family: var(--cl-font-sans);
-  font-size: 1.125rem;
-  font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
-}
-
-.swiss-label {
-  font-family: var(--cl-font-sans);
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.swiss-stat {
-  font-family: var(--cl-font-sans);
-  font-size: clamp(2rem, 3.5vw, 3.25rem);
-  font-weight: 900;
-  line-height: 0.95;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Reusable Swiss Patterns — apply ONLY on #FFFFFF or #F2F2F2 surfaces */
-.swiss-grid-pattern {
-  background-image:
-    linear-gradient(to right, rgba(0, 0, 0, 0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(0, 0, 0, 0.08) 1px, transparent 1px);
-  background-size: 24px 24px;
-}
-
-.swiss-dots {
-  background-image: radial-gradient(rgba(0, 0, 0, 0.18) 1.2px, transparent 1.2px);
-  background-size: 16px 16px;
-}
-
-.swiss-diagonal {
-  background-image: repeating-linear-gradient(
-    45deg,
-    rgba(0, 0, 0, 0.08) 0px,
-    rgba(0, 0, 0, 0.08) 1px,
-    transparent 1px,
-    transparent 10px
-  );
-}
-
-.swiss-noise {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
-  background-repeat: repeat;
-}
-
-/* Mechanical Transitions & Focus Accessibility */
 .cl-focusable:focus-visible {
-  outline: 3px solid var(--cl-focus-ring);
+  outline: 2px solid var(--cl-focus-ring);
   outline-offset: 2px;
 }
 
 .cl-mechanical {
-  transition-property: background-color, color, border-color, transform;
+  transition-property: background-color, color, border-color, box-shadow, transform;
   transition-duration: 150ms;
   transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
-.cl-rotate-plus {
-  display: inline-block;
-  transition: transform 180ms cubic-bezier(0.2, 0, 0, 1);
-}
-
-.group:hover .cl-rotate-plus,
-[data-state='open'] .cl-rotate-plus,
-[aria-expanded='true'] .cl-rotate-plus {
-  transform: rotate(45deg);
-}
-
-/* Vertical slide navigation hover rail */
-.swiss-nav-slide {
-  position: relative;
-  transition:
-    background-color 150ms cubic-bezier(0.2, 0, 0, 1),
-    color 150ms cubic-bezier(0.2, 0, 0, 1),
-    padding-left 180ms cubic-bezier(0.2, 0, 0, 1);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .cl-mechanical,
-  .cl-rotate-plus,
-  .swiss-nav-slide {
-    transition: none !important;
-  }
-  .group:hover .cl-rotate-plus,
-  [data-state='open'] .cl-rotate-plus,
-  [aria-expanded='true'] .cl-rotate-plus {
-    transform: none !important;
+  .cl-mechanical {
+    transition-duration: 0.01ms !important;
   }
 }

@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Header } from '@civiclens/design-system';
 import { ResetPasswordForm } from '@/components/AuthForms';
 import { createPrivateRouteMetadata } from '@/lib/seo';
 
@@ -11,21 +10,24 @@ export const metadata: Metadata = createPrivateRouteMetadata(
 
 export default function ResetPasswordPage() {
   return (
-    <div data-theme="light" className="swiss-grid-pattern min-h-screen bg-[#FFFFFF] text-[#000000]">
-      <Header
-        numberTag="AUTH // 04"
-        title="Password Reset"
-        subtitle="Establish a New Account Password"
-        actions={
+    <div className="min-h-screen bg-[#F7F8FC] text-[#20243A]">
+      <header className="border-b border-[#E8EAF2] bg-white">
+        <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
+          <Link href="/" className="flex items-center gap-2.5">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#6C4CF1] to-[#3985F7] text-sm font-bold text-white shadow-xs">
+              C
+            </span>
+            <span className="text-lg font-bold tracking-tight text-[#20243A]">CivicLens</span>
+          </Link>
           <Link
             href="/login"
-            className="cl-focusable cl-mechanical inline-flex min-h-11 items-center border-2 border-[#000000] bg-[#FFFFFF] px-4 py-2 text-xs font-bold tracking-[0.14em] text-[#000000] uppercase hover:bg-[#000000] hover:text-[#FFFFFF]"
+            className="cl-focusable inline-flex min-h-10 items-center rounded-xl border border-[#E8EAF2] bg-white px-4 py-2 text-sm font-semibold text-[#20243A] transition-colors hover:bg-[#F7F8FC]"
           >
             Sign In
           </Link>
-        }
-      />
-      <main id="main-content" className="mx-auto max-w-4xl px-5 py-12 sm:px-8">
+        </div>
+      </header>
+      <main id="main-content" className="mx-auto max-w-2xl px-5 py-12 sm:px-8">
         <ResetPasswordForm />
       </main>
     </div>

@@ -86,25 +86,27 @@ export function ProfileManager({
         }
       />
 
-      <Card pattern="grid">
+      <Card>
         <CardHeader>
-          <CardTitle>01 // Verified Account Record</CardTitle>
-          <CardDescription>Immutable Supabase identity attributes</CardDescription>
+          <CardTitle>Account Information</CardTitle>
+          <CardDescription>Verified CivicLens identity details</CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-4 bg-[#FFFFFF] text-sm sm:grid-cols-3">
-          <div className="border-2 border-[#000000] bg-[#F2F2F2] p-3.5">
-            <div className="swiss-label text-[#000000]/75">Email Address</div>
-            <div className="mt-1.5 font-mono text-xs font-bold break-all">{user.email}</div>
+        <CardContent className="grid gap-4 text-sm sm:grid-cols-3">
+          <div className="rounded-xl border border-[#E8EAF2] bg-[#F7F8FC] p-3.5">
+            <div className="text-xs font-semibold text-[#73788C]">Email Address</div>
+            <div className="mt-1 font-medium break-all text-[#20243A]">{user.email}</div>
           </div>
-          <div className="border-2 border-[#000000] bg-[#F2F2F2] p-3.5">
-            <div className="swiss-label text-[#000000]/75">Account Created</div>
-            <div className="mt-1.5 font-mono text-xs font-bold">
+          <div className="rounded-xl border border-[#E8EAF2] bg-[#F7F8FC] p-3.5">
+            <div className="text-xs font-semibold text-[#73788C]">Account Created</div>
+            <div className="mt-1 font-medium text-[#20243A]">
               {new Date(user.createdAt).toLocaleDateString()}
             </div>
           </div>
-          <div className="border-2 border-[#000000] bg-[#F2F2F2] p-3.5">
-            <div className="swiss-label text-[#000000]/75">User ID</div>
-            <div className="mt-1.5 truncate font-mono text-xs font-bold">{user.id}</div>
+          <div className="rounded-xl border border-[#E8EAF2] bg-[#F7F8FC] p-3.5">
+            <div className="text-xs font-semibold text-[#73788C]">User ID</div>
+            <div className="mt-1 truncate font-mono text-xs font-medium text-[#73788C]">
+              {user.id}
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -112,20 +114,20 @@ export function ProfileManager({
       {user.role === 'department_officer' || departmentMemberships.length > 0 ? (
         <Card>
           <CardHeader>
-            <CardTitle>02 // Assigned Departments</CardTitle>
+            <CardTitle>Assigned Departments</CardTitle>
             <CardDescription>
-              Departments you are authorized to access in Central Command.
+              Departments you are authorized to access in the operations dashboard.
             </CardDescription>
           </CardHeader>
           <CardContent>
             {departmentMemberships.length === 0 ? (
-              <p className="border-2 border-[#000000] bg-[#F2F2F2] p-3.5 text-sm font-medium">
+              <p className="rounded-xl border border-[#E8EAF2] bg-[#F7F8FC] p-3.5 text-sm text-[#73788C]">
                 No active department assignments yet. Contact an administrator.
               </p>
             ) : (
               <div className="flex flex-wrap gap-2">
                 {departmentMemberships.map((m) => (
-                  <Badge key={m.id} variant={m.isPrimary ? 'urgent' : 'neutral'}>
+                  <Badge key={m.id} variant={m.isPrimary ? 'purple' : 'neutral'}>
                     {m.departmentName} ({m.departmentCode}){m.isPrimary ? ' • Primary' : ''}
                   </Badge>
                 ))}
@@ -137,11 +139,8 @@ export function ProfileManager({
 
       <Card>
         <CardHeader>
-          <CardTitle>03 // Editable Profile Fields</CardTitle>
-          <CardDescription>
-            Validated via Zod and persisted via{' '}
-            <code className="font-mono font-bold">PATCH /api/v1/profile</code>.
-          </CardDescription>
+          <CardTitle>Profile Details</CardTitle>
+          <CardDescription>Update your display name, phone number, or avatar URL.</CardDescription>
         </CardHeader>
         <form onSubmit={(e) => void handleSave(e)}>
           <CardContent className="space-y-4">
@@ -149,7 +148,7 @@ export function ProfileManager({
             {successMessage ? (
               <div
                 role="status"
-                className="border-2 border-[#000000] border-l-8 border-l-[#000000] bg-[#F2F2F2] p-3.5 text-sm font-bold text-[#000000]"
+                className="rounded-xl border border-[#BFEBD9] bg-[#E6F8F1] p-3.5 text-sm font-semibold text-[#147A59]"
               >
                 {successMessage}
               </div>
@@ -184,14 +183,14 @@ export function ProfileManager({
 
       <Card>
         <CardHeader>
-          <CardTitle>04 // Security Audit Log</CardTitle>
+          <CardTitle>Security Activity</CardTitle>
           <CardDescription>
-            Audited authentication and profile modification events for your account.
+            Recent authentication and profile update events for your account.
           </CardDescription>
         </CardHeader>
         <CardContent>
           {securityEvents.length === 0 ? (
-            <p className="border-2 border-[#000000] bg-[#F2F2F2] p-4 text-sm font-medium">
+            <p className="rounded-xl border border-[#E8EAF2] bg-[#F7F8FC] p-4 text-sm text-[#73788C]">
               No security events recorded yet.
             </p>
           ) : (

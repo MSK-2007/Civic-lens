@@ -25,15 +25,15 @@ import { createApiClient } from '@civiclens/api-client';
 import type { AdminAuditLog, PaginatedResult } from '@civiclens/types';
 
 const ACTION_OPTIONS = [
-  { value: '', label: 'All Audit Actions' },
-  { value: 'complaint.escalated', label: 'complaint.escalated' },
-  { value: 'complaint.batch_assigned', label: 'complaint.batch_assigned' },
-  { value: 'complaint.assigned', label: 'complaint.assigned' },
-  { value: 'complaint.status.updated', label: 'complaint.status.updated' },
-  { value: 'user.role.updated', label: 'user.role.updated' },
-  { value: 'user.status.updated', label: 'user.status.updated' },
-  { value: 'department.officer.assigned', label: 'department.officer.assigned' },
-  { value: 'department.officer.updated', label: 'department.officer.updated' },
+  { value: '', label: 'All Activity Types' },
+  { value: 'complaint.escalated', label: 'Complaint Escalated' },
+  { value: 'complaint.batch_assigned', label: 'Batch Assigned' },
+  { value: 'complaint.assigned', label: 'Officer Assigned' },
+  { value: 'complaint.status.updated', label: 'Status Updated' },
+  { value: 'user.role.updated', label: 'User Role Updated' },
+  { value: 'user.status.updated', label: 'User Status Updated' },
+  { value: 'department.officer.assigned', label: 'Department Officer Assigned' },
+  { value: 'department.officer.updated', label: 'Department Officer Updated' },
 ];
 
 export function AdminAuditLogsConsole() {
@@ -58,7 +58,7 @@ export function AdminAuditLogsConsole() {
       setResult(data);
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load audit logs.');
+      setError(err instanceof Error ? err.message : 'Unable to load security activity.');
     } finally {
       setLoading(false);
     }
@@ -81,7 +81,7 @@ export function AdminAuditLogsConsole() {
       })
       .catch((err) => {
         if (!active) return;
-        setError(err instanceof Error ? err.message : 'Unable to load audit logs.');
+        setError(err instanceof Error ? err.message : 'Unable to load security activity.');
         setLoading(false);
       });
     return () => {
@@ -93,15 +93,15 @@ export function AdminAuditLogsConsole() {
     <div className="mx-auto max-w-6xl space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>01 // Governance & Security Audit Filters</CardTitle>
+          <CardTitle>Security Activity</CardTitle>
           <CardDescription>
-            Append-only trail sourced directly from PostgreSQL{' '}
-            <code className="font-mono text-xs">public.admin_audit_logs</code>.
+            Review complaint escalations, officer assignments, role changes, and administrative
+            events.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-3">
           <Select
-            label="Audit Action Type"
+            label="Activity Type"
             value={actionFilter}
             onChange={(e) => {
               setActionFilter(e.target.value);
@@ -111,61 +111,64 @@ export function AdminAuditLogsConsole() {
             options={ACTION_OPTIONS}
           />
           <Input
-            label="Filter Action Keyword"
+            label="Search by Keyword"
             value={customAction}
             onChange={(e) => {
               setCustomAction(e.target.value);
               setPage(1);
             }}
-            placeholder="e.g. escalated, batch_assigned..."
+            placeholder="e.g. escalated, assigned..."
           />
           <div className="flex items-end">
             <Button variant="outline" onClick={() => void loadLogs()}>
-              Refresh Audit Trail
+              Refresh Activity
             </Button>
           </div>
         </CardContent>
       </Card>
 
       {loading ? (
-        <LoadingState label="Loading immutable audit logs..." />
+        <LoadingState label="Loading security activity..." />
       ) : error ? (
         <ErrorState
-          title="Audit Log Query Failed"
+          title="Unable to Load Activity"
           message={error}
           onRetry={() => void loadLogs()}
         />
       ) : !result || result.items.length === 0 ? (
         <EmptyState
-          title="No Matching Audit Events"
+          title="No Matching Activity"
           description="No governance, assignment, or escalation events matched your current filter."
         />
       ) : (
         <Card>
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <CardTitle>02 // Audit Events ({result.total})</CardTitle>
-              <span className="font-mono text-xs font-bold uppercase">
-                PAGE {result.page} OF {result.totalPages}
+              <CardTitle>Activity Events ({result.total})</CardTitle>
+              <span className="text-xs font-semibold text-[#73788C]">
+                Page {result.page} of {result.totalPages}
               </span>
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-3 md:hidden">
               {result.items.map((log) => (
-                <div key={log.id} className="border-2 border-[#000000] bg-[#FFFFFF] p-4 text-xs">
-                  <div className="flex items-center justify-between border-b-2 border-[#000000] pb-2">
-                    <Badge variant={log.action.includes('escalated') ? 'urgent' : 'info'}>
+                <div
+                  key={log.id}
+                  className="rounded-xl border border-[#E8EAF2] bg-[#F7F8FC] p-4 text-xs"
+                >
+                  <div className="flex items-center justify-between gap-2 border-b border-[#E8EAF2] pb-2">
+                    <Badge variant={log.action.includes('escalated') ? 'urgent' : 'purple'}>
                       {log.action}
                     </Badge>
-                    <span className="font-mono text-[11px] font-bold">
+                    <span className="font-semibold text-[#73788C]">
                       {log.actorRole ?? 'system'}
                     </span>
                   </div>
-                  <div className="mt-2 font-mono text-[11px] text-[#000000]/75">
+                  <div className="mt-2 text-xs text-[#73788C]">
                     {new Date(log.createdAt).toLocaleString()}
                   </div>
-                  <pre className="mt-2 overflow-x-auto border border-[#000000] bg-[#F2F2F2] p-2 font-mono text-[10px]">
+                  <pre className="mt-2 overflow-x-auto rounded-lg border border-[#E8EAF2] bg-white p-2.5 font-mono text-[11px] text-[#20243A]">
                     {JSON.stringify(log.metadata)}
                   </pre>
                 </div>
@@ -179,24 +182,24 @@ export function AdminAuditLogsConsole() {
                     <TableHead>Timestamp</TableHead>
                     <TableHead>Action</TableHead>
                     <TableHead>Actor Role</TableHead>
-                    <TableHead>Metadata</TableHead>
+                    <TableHead>Details</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {result.items.map((log) => (
                     <TableRow key={log.id}>
-                      <TableCell className="font-mono text-xs whitespace-nowrap">
+                      <TableCell className="whitespace-nowrap text-xs text-[#73788C]">
                         {new Date(log.createdAt).toLocaleString()}
                       </TableCell>
                       <TableCell>
-                        <Badge variant={log.action.includes('escalated') ? 'urgent' : 'info'}>
+                        <Badge variant={log.action.includes('escalated') ? 'urgent' : 'purple'}>
                           {log.action}
                         </Badge>
                       </TableCell>
-                      <TableCell className="font-mono text-xs font-bold uppercase">
+                      <TableCell className="text-xs font-semibold capitalize text-[#20243A]">
                         {log.actorRole ?? 'system'}
                       </TableCell>
-                      <TableCell className="font-mono text-[11px] break-all text-[#000000]/80">
+                      <TableCell className="font-mono text-xs break-all text-[#73788C]">
                         {JSON.stringify(log.metadata)}
                       </TableCell>
                     </TableRow>
@@ -205,7 +208,7 @@ export function AdminAuditLogsConsole() {
               </Table>
             </div>
 
-            <div className="flex items-center justify-between border-t-2 border-[#000000] pt-4">
+            <div className="flex items-center justify-between border-t border-[#E8EAF2] pt-4">
               <Button
                 variant="outline"
                 size="sm"

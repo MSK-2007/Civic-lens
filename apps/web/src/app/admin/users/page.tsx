@@ -13,7 +13,7 @@ export default async function AdminUsersPage() {
   return (
     <CommandShell
       title="User Management"
-      subtitle="Search, filter, inspect, and govern user accounts"
+      subtitle="Manage accounts and permissions."
       badgeLabel="Administrator"
     >
       <AdminUsersList />

@@ -9,7 +9,7 @@ export default function CitizenTabsLayout() {
   if (initializing) {
     return (
       <View style={styles.loading}>
-        <ActivityIndicator size="large" color={swissPalette.red} />
+        <ActivityIndicator size="large" color={swissPalette.primary} />
       </View>
     );
   }
@@ -22,8 +22,8 @@ export default function CitizenTabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: swissPalette.black,
-        tabBarInactiveTintColor: swissPalette.black,
+        tabBarActiveTintColor: swissPalette.primary,
+        tabBarInactiveTintColor: swissPalette.textSecondary,
         tabBarStyle: styles.tabBar,
         tabBarItemStyle: styles.tabItem,
         tabBarLabel: ({ focused, children }) => (
@@ -38,7 +38,7 @@ export default function CitizenTabsLayout() {
       <Tabs.Screen name="submit" options={{ title: 'Report' }} />
       <Tabs.Screen name="complaints" options={{ title: 'Issues' }} />
       <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
-      <Tabs.Screen name="settings" options={{ title: 'Config' }} />
+      <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
     </Tabs>
   );
 }
@@ -48,39 +48,34 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: swissPalette.white,
+    backgroundColor: swissPalette.background,
   },
   tabBar: {
-    backgroundColor: swissPalette.white,
-    borderTopWidth: swissGeometry.borderHeavy,
-    borderTopColor: swissPalette.black,
-    height: 60,
-    paddingVertical: 4,
+    backgroundColor: swissPalette.surface,
+    borderTopWidth: swissGeometry.borderStandard,
+    borderTopColor: swissPalette.border,
+    height: 62,
+    paddingVertical: 6,
   },
   tabItem: {
     justifyContent: 'center',
     alignItems: 'center',
-    borderRightWidth: 1,
-    borderRightColor: swissPalette.black,
   },
   labelWrap: {
-    paddingHorizontal: 8,
+    paddingHorizontal: 10,
     paddingVertical: 6,
-    borderWidth: 2,
-    borderColor: 'transparent',
+    borderRadius: swissGeometry.radiusPill,
   },
   labelWrapActive: {
-    backgroundColor: swissPalette.black,
-    borderColor: swissPalette.red,
+    backgroundColor: swissPalette.softPurple,
   },
   labelText: {
-    fontSize: 10,
-    fontWeight: '900',
-    letterSpacing: 1.1,
-    textTransform: 'uppercase',
-    color: swissPalette.black,
+    fontSize: 11,
+    fontWeight: '600',
+    color: swissPalette.textSecondary,
   },
   labelTextActive: {
-    color: swissPalette.white,
+    fontWeight: '700',
+    color: swissPalette.primary,
   },
 });

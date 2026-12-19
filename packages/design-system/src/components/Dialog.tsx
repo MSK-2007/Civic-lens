@@ -1,64 +1,83 @@
 'use client';
 
-import { useEffect, type ReactNode } from 'react';
-import { Button } from './Button.js';
+import React, { useEffect } from 'react';
+import { cn } from '../utils';
 
 export interface DialogProps {
   open: boolean;
   onClose: () => void;
   title: string;
   description?: string;
-  children: ReactNode;
-  footer?: ReactNode;
+  children: React.ReactNode;
+  footer?: React.ReactNode;
+  className?: string;
 }
 
-export function Dialog({ open, onClose, title, description, children, footer }: DialogProps) {
+export function Dialog({
+  open,
+  onClose,
+  title,
+  description,
+  children,
+  footer,
+  className,
+}: DialogProps) {
   useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
+    if (!open) {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         onClose();
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!open) {
+    return null;
+  }
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#000000]/75 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#20243A]/45 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="cl-dialog-title"
+      aria-labelledby="civiclens-dialog-title"
     >
-      <div className="w-full max-w-lg rounded-none border-4 border-[#000000] bg-[#FFFFFF] text-left text-[#000000]">
-        <div className="flex items-start justify-between gap-4 border-b-2 border-[#000000] bg-[#000000] px-6 py-4 text-[#FFFFFF]">
-          <div>
+      <div
+        className={cn(
+          'w-full max-w-lg rounded-2xl border border-[#E8EAF2] bg-white text-[#20243A] shadow-xl',
+          className,
+        )}
+      >
+        <div className="flex items-start justify-between gap-4 border-b border-[#E8EAF2] px-6 py-4">
+          <div className="space-y-1">
             <h2
-              id="cl-dialog-title"
-              className="text-lg font-black tracking-tight text-[#FFFFFF] uppercase"
+              id="civiclens-dialog-title"
+              className="text-lg font-bold tracking-tight text-[#20243A]"
             >
               {title}
             </h2>
-            {description ? (
-              <p className="mt-1 text-xs font-medium text-[#FFFFFF]/80">{description}</p>
-            ) : null}
+            {description ? <p className="text-sm text-[#73788C]">{description}</p> : null}
           </div>
-          <Button
-            variant="danger"
-            size="sm"
+          <button
+            type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="min-h-11 min-w-11 px-3"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E8EAF2] bg-[#F7F8FC] text-sm font-semibold text-[#73788C] transition-colors hover:bg-[#EEE9FF] hover:text-[#6C4CF1]"
           >
             ✕
-          </Button>
+          </button>
         </div>
-        <div className="p-6 text-sm">{children}</div>
+
+        <div className="px-6 py-5 text-sm leading-relaxed text-[#20243A]">{children}</div>
+
         {footer ? (
-          <div className="flex flex-wrap justify-end gap-2 border-t-2 border-[#000000] bg-[#F2F2F2] px-6 py-4">
+          <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[#E8EAF2] bg-[#F7F8FC] px-6 py-4 rounded-b-2xl">
             {footer}
           </div>
         ) : null}

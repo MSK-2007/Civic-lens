@@ -1,10 +1,10 @@
-import type { ReactNode } from 'react';
-import { cn } from '../utils/cn.js';
+import React from 'react';
+import { cn } from '../utils';
 
 export interface HeaderProps {
   title: string;
   subtitle?: string;
-  actions?: ReactNode;
+  actions?: React.ReactNode;
   numberTag?: string;
   className?: string;
 }
@@ -13,28 +13,20 @@ export function Header({ title, subtitle, actions, numberTag, className }: Heade
   return (
     <header
       className={cn(
-        'flex flex-col gap-4 border-b-4 border-[#000000] bg-[#FFFFFF] px-5 py-4 text-left text-[#000000] sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-6',
+        'flex flex-col gap-4 border-b border-[#E8EAF2] bg-white px-6 py-5 sm:flex-row sm:items-center sm:justify-between',
         className,
       )}
     >
-      <div className="min-w-0 sm:min-w-[260px] sm:flex-1">
-        <div className="flex flex-wrap items-center gap-2.5">
-          {numberTag ? (
-            <span className="shrink-0 border-2 border-[#000000] bg-[#FF3000] px-2 py-0.5 font-mono text-xs font-black tracking-[0.14em] text-[#000000] uppercase">
-              {numberTag}
-            </span>
-          ) : null}
-          <h1 className="text-xl font-black tracking-tight text-[#000000] uppercase sm:text-2xl">
-            {title}
-          </h1>
-        </div>
-        {subtitle ? (
-          <p className="mt-1.5 text-xs font-semibold tracking-[0.06em] text-[#000000]/75 uppercase">
-            {subtitle}
+      <div className="space-y-1">
+        {numberTag ? (
+          <p className="inline-flex items-center rounded-full bg-[#EEE9FF] px-2.5 py-0.5 text-xs font-semibold text-[#6C4CF1]">
+            {numberTag}
           </p>
         ) : null}
+        <h1 className="text-2xl font-bold tracking-tight text-[#20243A] sm:text-3xl">{title}</h1>
+        {subtitle ? <p className="max-w-2xl text-sm text-[#73788C]">{subtitle}</p> : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? <div className="flex flex-wrap items-center gap-3">{actions}</div> : null}
     </header>
   );
 }

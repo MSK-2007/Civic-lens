@@ -57,34 +57,32 @@ export default async function CentralCommandDashboardPage() {
 
   return (
     <CommandShell
-      title="Central Command Dashboard"
-      subtitle={`${session.user.fullName} • ROLE: ${session.user.role}`}
-      badgeLabel={session.user.role === 'administrator' ? 'Central Command' : 'Officer Command'}
+      title="Operations Dashboard"
+      subtitle={`${session.user.fullName} • ${session.user.role === 'administrator' ? 'Administrator' : 'Department Officer'}`}
+      badgeLabel={session.user.role === 'administrator' ? 'Administrator' : 'Officer'}
     >
       <div className="mx-auto max-w-7xl space-y-8">
         <SectionHeader
-          number="01"
-          title="Command Overview & Server SLA Telemetry"
+          title="Operations & SLA Overview"
           subtitle={
             session.user.role === 'administrator'
-              ? 'Administrator session authorized across all six municipal department workspaces.'
-              : 'Department officer session restricted to assigned department memberships.'
+              ? 'Full visibility across all six municipal departments.'
+              : 'Scoped to your assigned municipal departments.'
           }
         />
 
-        {/* Asymmetric 8 / 4 Operational Telemetry Split */}
         <div className="grid gap-6 lg:grid-cols-12">
           <div className="lg:col-span-8">
             <Card>
               <CardHeader>
-                <CardTitle>01 // Authorized Department Matrix</CardTitle>
+                <CardTitle>Departments</CardTitle>
                 <CardDescription>
-                  Server-aggregated SLA health and open backlog across authorized jurisdictions.
+                  Live SLA health and open complaint counts by department.
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 {authorizedDepartments.length === 0 ? (
-                  <p className="border-2 border-[#000000] bg-[#F2F2F2] p-4 text-sm font-medium text-[#000000]">
+                  <p className="rounded-xl border border-[#E8EAF2] bg-[#F7F8FC] p-4 text-sm text-[#73788C]">
                     No active departments are currently assigned to your officer account. Contact an
                     administrator.
                   </p>
@@ -105,36 +103,36 @@ export default async function CentralCommandDashboardPage() {
                         const rowStat = deptMetricMap.get(dept.id);
                         return (
                           <TableRow key={dept.id}>
-                            <TableCell className="font-mono text-xs font-black">
-                              {dept.code}
+                            <TableCell>
+                              <Badge variant="purple">{dept.code}</Badge>
                             </TableCell>
-                            <TableCell className="font-bold">
+                            <TableCell className="font-semibold text-[#20243A]">
                               {dept.name}
-                              <div className="font-mono text-[11px] font-normal text-[#000000]/75">
-                                SLA {dept.slaTargetHours}H • {rowStat?.unassigned ?? 0} unassigned
+                              <div className="text-xs font-normal text-[#73788C]">
+                                SLA {dept.slaTargetHours}h • {rowStat?.unassigned ?? 0} unassigned
                               </div>
                             </TableCell>
-                            <TableCell className="font-mono text-base font-black tabular-nums">
+                            <TableCell className="font-bold tabular-nums text-[#20243A]">
                               {rowStat?.open ?? 0}
                             </TableCell>
                             <TableCell>
                               {(rowStat?.atRisk ?? 0) > 0 ? (
                                 <Badge variant="warning">{rowStat?.atRisk ?? 0} At Risk</Badge>
                               ) : (
-                                <span className="font-mono text-xs font-bold">0</span>
+                                <span className="text-xs font-medium text-[#73788C]">0</span>
                               )}
                             </TableCell>
                             <TableCell>
                               {(rowStat?.breached ?? 0) > 0 ? (
                                 <Badge variant="urgent">{rowStat?.breached ?? 0} Breached</Badge>
                               ) : (
-                                <span className="font-mono text-xs font-bold">0</span>
+                                <span className="text-xs font-medium text-[#73788C]">0</span>
                               )}
                             </TableCell>
                             <TableCell>
                               <Link
                                 href={`/dashboard/${dept.slug}`}
-                                className="cl-focusable font-mono text-xs font-black text-[#000000] uppercase underline decoration-2 underline-offset-4 hover:bg-[#FF3000]"
+                                className="cl-focusable text-xs font-semibold text-[#6C4CF1] hover:underline"
                               >
                                 Open →
                               </Link>
@@ -150,42 +148,49 @@ export default async function CentralCommandDashboardPage() {
           </div>
 
           <div className="space-y-4 lg:col-span-4">
-            <Card pattern="grid" muted>
+            <Card>
               <CardHeader>
-                <CardTitle>SLA & Priority Radar</CardTitle>
-                <CardDescription>Authoritative PostgreSQL UTC telemetry</CardDescription>
+                <CardTitle>SLA & Priority Summary</CardTitle>
+                <CardDescription>Live queue health metrics</CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="border-2 border-[#000000] bg-[#FFFFFF] p-3.5">
-                    <div className="swiss-label text-[#000000]/75">Open Queue</div>
-                    <div className="mt-1 text-2xl font-black tabular-nums">{totalOpen}</div>
+                  <div className="rounded-xl border border-[#E8EAF2] bg-[#F7F8FC] p-3.5">
+                    <div className="text-xs font-semibold text-[#73788C]">Open Queue</div>
+                    <div className="mt-1 text-2xl font-bold tabular-nums text-[#20243A]">
+                      {totalOpen}
+                    </div>
                   </div>
-                  <div className="border-2 border-[#000000] bg-[#FFFFFF] p-3.5">
-                    <div className="swiss-label text-[#000000]/75">Escalated</div>
-                    <div className="mt-1 text-2xl font-black tabular-nums">{escalatedCount}</div>
+                  <div className="rounded-xl border border-[#E8EAF2] bg-[#EEE9FF] p-3.5">
+                    <div className="text-xs font-semibold text-[#6C4CF1]">Escalated</div>
+                    <div className="mt-1 text-2xl font-bold tabular-nums text-[#6C4CF1]">
+                      {escalatedCount}
+                    </div>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="border-2 border-[#000000] bg-[#F2F2F2] p-3.5">
-                    <div className="swiss-label text-[#000000]">At Risk SLA</div>
-                    <div className="mt-1 text-2xl font-black tabular-nums">{atRiskCount}</div>
-                  </div>
-                  <div className="border-2 border-[#000000] bg-[#FF3000] p-3.5 text-[#000000]">
-                    <div className="font-mono text-[10px] font-black tracking-[0.14em] uppercase">
-                      SLA Breached
+                  <div className="rounded-xl border border-[#F3D7A5] bg-[#FFF3DF] p-3.5">
+                    <div className="text-xs font-semibold text-[#A66300]">At Risk SLA</div>
+                    <div className="mt-1 text-2xl font-bold tabular-nums text-[#A66300]">
+                      {atRiskCount}
                     </div>
-                    <div className="mt-1 text-2xl font-black tabular-nums">{breachedCount}</div>
+                  </div>
+                  <div className="rounded-xl border border-[#F5C2C4] bg-[#FEECEC] p-3.5">
+                    <div className="text-xs font-semibold text-[#B4232A]">SLA Breached</div>
+                    <div className="mt-1 text-2xl font-bold tabular-nums text-[#B4232A]">
+                      {breachedCount}
+                    </div>
                   </div>
                 </div>
-                <div className="border-2 border-[#000000] bg-[#000000] p-3.5 text-[#FFFFFF]">
-                  <div className="font-mono text-[10px] font-bold tracking-[0.14em] text-[#FFFFFF]/75 uppercase">
+                <div className="rounded-xl bg-gradient-to-br from-[#6C4CF1] to-[#3985F7] p-4 text-white">
+                  <div className="text-xs font-medium text-white/80">
                     Critical / High Queue & Compliance
                   </div>
-                  <div className="mt-1 flex items-baseline justify-between">
-                    <span className="text-xl font-black tabular-nums">{criticalOrHigh} URGENT</span>
-                    <span className="font-mono text-xs font-bold text-[#FF3000]">
-                      {metrics?.resolvedWithinSla ?? 0} IN / {metrics?.resolvedAfterSla ?? 0} LATE
+                  <div className="mt-1.5 flex items-baseline justify-between">
+                    <span className="text-xl font-bold tabular-nums">{criticalOrHigh} Urgent</span>
+                    <span className="text-xs font-semibold text-white/90">
+                      {metrics?.resolvedWithinSla ?? 0} on time / {metrics?.resolvedAfterSla ?? 0}{' '}
+                      late
                     </span>
                   </div>
                 </div>
@@ -194,11 +199,10 @@ export default async function CentralCommandDashboardPage() {
           </div>
         </div>
 
-        {/* 02 // Officer Capacity & Workload Matrix */}
         {workloads.length > 0 ? (
           <Card>
             <CardHeader>
-              <CardTitle>02 // Department Officer Workload Matrix</CardTitle>
+              <CardTitle>Officer Workload Overview</CardTitle>
               <CardDescription>
                 Active assigned queue load, SLA overdue tickets, and 30-day resolution volume.
               </CardDescription>
@@ -217,28 +221,28 @@ export default async function CentralCommandDashboardPage() {
                 <TableBody>
                   {workloads.slice(0, 12).map((w) => (
                     <TableRow key={`${w.departmentId}-${w.userId}`}>
-                      <TableCell className="font-bold">
+                      <TableCell className="font-semibold text-[#20243A]">
                         {w.fullName}
                         {w.isPrimary ? (
-                          <span className="ml-2 border border-[#000000] bg-[#F2F2F2] px-1 py-0.5 font-mono text-[10px] uppercase">
-                            PRIMARY
+                          <span className="ml-2 rounded-full bg-[#EEE9FF] px-2 py-0.5 text-[11px] font-semibold text-[#6C4CF1]">
+                            Primary
                           </span>
                         ) : null}
                       </TableCell>
                       <TableCell>
                         <Badge variant="neutral">{w.departmentCode}</Badge>
                       </TableCell>
-                      <TableCell className="font-mono text-sm font-black tabular-nums">
+                      <TableCell className="font-bold tabular-nums text-[#20243A]">
                         {w.activeCount}
                       </TableCell>
                       <TableCell>
                         {w.overdueCount > 0 ? (
                           <Badge variant="urgent">{w.overdueCount} Overdue</Badge>
                         ) : (
-                          <span className="font-mono text-xs font-bold">0</span>
+                          <span className="text-xs font-medium text-[#73788C]">0</span>
                         )}
                       </TableCell>
-                      <TableCell className="font-mono text-sm font-bold tabular-nums">
+                      <TableCell className="font-semibold tabular-nums text-[#20243A]">
                         {w.resolved30dCount}
                       </TableCell>
                     </TableRow>
@@ -253,7 +257,7 @@ export default async function CentralCommandDashboardPage() {
           <ComplaintDirectoryView
             mode={session.user.role === 'administrator' ? 'admin' : 'officer'}
             detailBasePath="/dashboard/complaints"
-            title="03 // Priority Operational Queue"
+            title="Priority Complaint Queue"
             description="Filter by SLA state, escalations, department, or batch-assign up to 20 tickets atomically."
           />
         ) : null}

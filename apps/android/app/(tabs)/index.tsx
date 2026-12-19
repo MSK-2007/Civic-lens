@@ -60,7 +60,7 @@ export default function AndroidHomeScreen() {
         }
       >
         {loading ? (
-          <ActivityIndicator size="small" color={swissPalette.red} />
+          <ActivityIndicator size="small" color={swissPalette.primary} />
         ) : (
           <View style={styles.metricsWrap}>
             <View style={styles.metricsRow}>
@@ -116,18 +116,16 @@ export default function AndroidHomeScreen() {
         </View>
       </InfoCard>
 
-      {DEPARTMENT_SEED_DATA.map((dept, index) => (
+      {DEPARTMENT_SEED_DATA.map((dept) => (
         <View key={dept.id} style={styles.deptCard}>
           <View style={styles.deptHeader}>
-            <Text style={styles.deptName}>
-              {String(index + 1).padStart(2, '0')} // {dept.name}
-            </Text>
+            <Text style={styles.deptName}>{dept.name}</Text>
             <View style={styles.deptCodeBox}>
               <Text style={styles.deptCode}>{dept.code}</Text>
             </View>
           </View>
           <Text style={styles.deptDesc}>{dept.description}</Text>
-          <Text style={styles.deptSla}>SLA TARGET: {dept.slaTargetHours}H</Text>
+          <Text style={styles.deptSla}>SLA target: {dept.slaTargetHours}h</Text>
         </View>
       ))}
     </ScreenShell>
@@ -145,27 +143,26 @@ const styles = StyleSheet.create({
   },
   metricBox: {
     flex: 1,
-    backgroundColor: swissPalette.muted,
-    borderRadius: 0,
+    backgroundColor: swissPalette.background,
+    borderRadius: 12,
     padding: 14,
     borderWidth: swissGeometry.borderStandard,
-    borderColor: swissPalette.black,
+    borderColor: swissPalette.border,
   },
   metricBoxAccent: {
-    backgroundColor: swissPalette.red,
+    backgroundColor: swissPalette.softPurple,
+    borderColor: '#D9CFFC',
   },
   metricValue: {
     fontSize: 28,
-    fontWeight: '900',
-    color: swissPalette.black,
+    fontWeight: '800',
+    color: swissPalette.textPrimary,
     fontVariant: ['tabular-nums'],
   },
   metricLabel: {
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-    color: swissPalette.black,
+    fontSize: 12,
+    fontWeight: '600',
+    color: swissPalette.textSecondary,
     marginTop: 4,
   },
   actionsRow: {
@@ -175,46 +172,42 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   deptCard: {
-    backgroundColor: swissPalette.white,
+    backgroundColor: swissPalette.surface,
     borderWidth: swissGeometry.borderStandard,
-    borderColor: swissPalette.black,
-    borderRadius: 0,
-    padding: 14,
-    gap: 6,
+    borderColor: swissPalette.border,
+    borderRadius: swissGeometry.radiusCard,
+    padding: 16,
+    gap: 8,
   },
   deptHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    borderBottomWidth: 2,
-    borderBottomColor: swissPalette.black,
-    paddingBottom: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: swissPalette.border,
+    paddingBottom: 8,
   },
   deptName: {
-    fontSize: 13,
-    fontWeight: '900',
-    textTransform: 'uppercase',
-    color: swissPalette.black,
+    fontSize: 15,
+    fontWeight: '700',
+    color: swissPalette.textPrimary,
     flex: 1,
   },
   deptCodeBox: {
-    backgroundColor: swissPalette.red,
-    borderWidth: 2,
-    borderColor: swissPalette.black,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
+    backgroundColor: swissPalette.softPurple,
+    borderRadius: swissGeometry.radiusPill,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
   },
   deptCode: {
-    fontSize: 10,
-    fontWeight: '900',
-    letterSpacing: 1,
-    color: swissPalette.black,
-  },
-  deptDesc: { fontSize: 13, color: swissPalette.black, opacity: 0.85 },
-  deptSla: {
     fontSize: 11,
-    color: swissPalette.black,
-    fontWeight: '800',
-    letterSpacing: 1,
+    fontWeight: '700',
+    color: swissPalette.primary,
+  },
+  deptDesc: { fontSize: 13, color: swissPalette.textSecondary, lineHeight: 19 },
+  deptSla: {
+    fontSize: 12,
+    color: swissPalette.primary,
+    fontWeight: '600',
   },
 });

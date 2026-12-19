@@ -1,13 +1,12 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
-import { cn } from '../utils/cn.js';
+import React, { useState } from 'react';
+import { cn } from '../utils';
 
 export interface TabItem {
   id: string;
   label: string;
-  badge?: string | number;
-  content: ReactNode;
+  content: React.ReactNode;
 }
 
 export interface TabsProps {
@@ -17,17 +16,16 @@ export interface TabsProps {
 }
 
 export function Tabs({ items, defaultTabId, className }: TabsProps) {
-  const [activeId, setActiveId] = useState(defaultTabId ?? items[0]?.id ?? '');
+  const [activeId, setActiveId] = useState<string>(defaultTabId ?? items[0]?.id ?? '');
   const activeTab = items.find((item) => item.id === activeId) ?? items[0];
 
   return (
-    <div className={cn('w-full text-left', className)}>
+    <div className={cn('w-full space-y-4', className)}>
       <div
         role="tablist"
-        aria-label="Sections"
-        className="flex flex-wrap border-b-4 border-[#000000] bg-[#FFFFFF]"
+        className="inline-flex flex-wrap gap-1.5 rounded-xl border border-[#E8EAF2] bg-[#F7F8FC] p-1"
       >
-        {items.map((item, idx) => {
+        {items.map((item) => {
           const isActive = item.id === activeTab?.id;
           return (
             <button
@@ -35,41 +33,22 @@ export function Tabs({ items, defaultTabId, className }: TabsProps) {
               type="button"
               role="tab"
               aria-selected={isActive}
-              aria-controls={`cl-tabpanel-${item.id}`}
-              id={`cl-tab-${item.id}`}
               onClick={() => setActiveId(item.id)}
               className={cn(
-                'cl-focusable cl-mechanical inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-none border-t-2 border-r-2 border-l-0 border-[#000000] px-4 py-2.5 text-xs font-bold tracking-[0.12em] uppercase first:border-l-2',
+                'min-h-9 cursor-pointer rounded-lg px-4 py-1.5 text-sm font-semibold transition-all',
                 isActive
-                  ? 'border-t-[#FF3000] bg-[#000000] text-[#FFFFFF]'
-                  : 'bg-[#FFFFFF] text-[#000000] hover:bg-[#F2F2F2]',
+                  ? 'bg-white text-[#6C4CF1] shadow-xs'
+                  : 'text-[#73788C] hover:text-[#20243A]',
               )}
             >
-              <span aria-hidden="true" className="font-mono text-[10px] opacity-70">
-                {String(idx + 1).padStart(2, '0')}
-              </span>
-              <span>{item.label}</span>
-              {item.badge !== undefined ? (
-                <span
-                  className={cn(
-                    'border border-current px-1.5 py-0.5 font-mono text-[10px] font-black',
-                    isActive ? 'bg-[#FF3000] text-[#000000]' : 'bg-[#F2F2F2] text-[#000000]',
-                  )}
-                >
-                  {item.badge}
-                </span>
-              ) : null}
+              {item.label}
             </button>
           );
         })}
       </div>
+
       {activeTab ? (
-        <div
-          role="tabpanel"
-          id={`cl-tabpanel-${activeTab.id}`}
-          aria-labelledby={`cl-tab-${activeTab.id}`}
-          className="border-x-2 border-b-2 border-[#000000] bg-[#FFFFFF] p-5"
-        >
+        <div role="tabpanel" className="rounded-2xl border border-[#E8EAF2] bg-white p-6 shadow-xs">
           {activeTab.content}
         </div>
       ) : null}

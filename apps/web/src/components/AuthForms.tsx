@@ -42,7 +42,7 @@ function PasswordVisibilityToggle({
     <button
       type="button"
       onClick={onToggle}
-      className="cl-focusable cl-mechanical cursor-pointer border-2 border-[#000000] bg-[#FFFFFF] px-3 py-1.5 text-[11px] font-bold tracking-[0.12em] text-[#000000] uppercase hover:bg-[#000000] hover:text-[#FFFFFF]"
+      className="cl-focusable cursor-pointer rounded-lg border border-[#E8EAF2] bg-[#F7F8FC] px-3 py-1.5 text-xs font-semibold text-[#20243A] transition-colors hover:bg-[#EEE9FF] hover:text-[#6C4CF1]"
     >
       {visible ? 'Hide password' : 'Show password'}
     </button>
@@ -53,7 +53,7 @@ function SwissStatusNotice({ message, children }: { message: string; children?: 
   return (
     <div
       role="status"
-      className="space-y-2 border-2 border-[#000000] border-l-8 border-l-[#000000] bg-[#F2F2F2] p-3.5 text-sm font-semibold text-[#000000]"
+      className="space-y-2 rounded-xl border border-[#BFEBD9] bg-[#E6F8F1] p-3.5 text-sm font-medium text-[#147A59]"
     >
       <p>{message}</p>
       {children}
@@ -264,7 +264,7 @@ export function LoginForm() {
               />
               <Link
                 href="/forgot-password"
-                className="cl-focusable text-xs font-extrabold tracking-[0.08em] text-[#000000] uppercase underline decoration-2 underline-offset-4 hover:bg-[#FF3000]"
+                className="cl-focusable text-xs font-semibold text-[#6C4CF1] hover:underline"
               >
                 Forgot password?
               </Link>
@@ -276,9 +276,9 @@ export function LoginForm() {
           </Button>
 
           <div className="flex items-center gap-3 py-1">
-            <div className="h-0.5 flex-1 bg-[#000000]" />
-            <span className="font-mono text-[11px] font-black tracking-[0.16em] uppercase">OR</span>
-            <div className="h-0.5 flex-1 bg-[#000000]" />
+            <div className="h-px flex-1 bg-[#E8EAF2]" />
+            <span className="text-xs font-semibold text-[#73788C]">OR</span>
+            <div className="h-px flex-1 bg-[#E8EAF2]" />
           </div>
 
           <Button
@@ -293,10 +293,10 @@ export function LoginForm() {
         </CardContent>
       </form>
       <CardFooter className="justify-between text-xs">
-        <span className="font-semibold text-[#000000]/80 uppercase">New to CivicLens?</span>
+        <span className="font-medium text-[#73788C]">New to CivicLens?</span>
         <Link
           href="/register"
-          className="cl-focusable font-black tracking-[0.1em] text-[#000000] uppercase underline decoration-2 underline-offset-4 hover:bg-[#FF3000]"
+          className="cl-focusable font-semibold text-[#6C4CF1] hover:underline"
         >
           Create citizen account →
         </Link>
@@ -485,7 +485,7 @@ export function RegisterForm() {
             />
           </div>
 
-          <div className="border-2 border-[#000000] bg-[#F2F2F2] px-3.5 py-2">
+          <div className="rounded-xl border border-[#E8EAF2] bg-[#F7F8FC] px-3.5 py-2.5">
             <Checkbox
               label="I accept the CivicLens Terms of Service and Privacy Policy for civic issue reporting."
               checked={acceptTerms}
@@ -500,11 +500,8 @@ export function RegisterForm() {
         </CardContent>
       </form>
       <CardFooter className="justify-between text-xs">
-        <span className="font-semibold text-[#000000]/80 uppercase">Already registered?</span>
-        <Link
-          href="/login"
-          className="cl-focusable font-black tracking-[0.1em] text-[#000000] uppercase underline decoration-2 underline-offset-4 hover:bg-[#FF3000]"
-        >
+        <span className="font-medium text-[#73788C]">Already registered?</span>
+        <Link href="/login" className="cl-focusable font-semibold text-[#6C4CF1] hover:underline">
           Sign in →
         </Link>
       </CardFooter>
@@ -552,12 +549,9 @@ export function ForgotPasswordForm() {
   return (
     <Card className="w-full">
       <CardHeader>
-        <div className="font-mono text-[10px] font-black tracking-[0.16em] uppercase">
-          01 // REQUEST RECOVERY
-        </div>
         <CardTitle>Recover Password</CardTitle>
         <CardDescription>
-          Request a time-limited Supabase password recovery link for your CivicLens account.
+          Request a time-limited password recovery link for your CivicLens account.
         </CardDescription>
       </CardHeader>
       <form onSubmit={(e) => void handleSubmit(e)}>
@@ -579,10 +573,7 @@ export function ForgotPasswordForm() {
         </CardContent>
       </form>
       <CardFooter className="text-xs">
-        <Link
-          href="/login"
-          className="cl-focusable font-black tracking-[0.1em] text-[#000000] uppercase underline decoration-2 underline-offset-4 hover:bg-[#FF3000]"
-        >
+        <Link href="/login" className="cl-focusable font-semibold text-[#6C4CF1] hover:underline">
           ← Return to Sign In
         </Link>
       </CardFooter>
@@ -664,9 +655,6 @@ export function ResetPasswordForm() {
   return (
     <Card className="mx-auto w-full max-w-xl">
       <CardHeader>
-        <div className="font-mono text-[10px] font-black tracking-[0.16em] uppercase">
-          01 // CREDENTIAL UPDATE
-        </div>
         <CardTitle>Set New Password</CardTitle>
         <CardDescription>Choose a strong new password for your CivicLens account.</CardDescription>
       </CardHeader>
@@ -681,7 +669,7 @@ export function ResetPasswordForm() {
             />
             <Link
               href="/forgot-password"
-              className="cl-focusable cl-mechanical inline-flex min-h-11 items-center border-2 border-[#000000] bg-[#000000] px-4 py-2 text-xs font-bold tracking-[0.14em] text-[#FFFFFF] uppercase hover:bg-[#FF3000] hover:text-[#000000]"
+              className="cl-focusable inline-flex min-h-10 items-center rounded-xl bg-[#6C4CF1] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#5B3CE0]"
             >
               Request new recovery email →
             </Link>
@@ -763,9 +751,6 @@ export function VerifyEmailCard() {
   return (
     <Card className="mx-auto w-full max-w-xl">
       <CardHeader>
-        <div className="font-mono text-[10px] font-black tracking-[0.16em] uppercase">
-          01 // INBOX VERIFICATION
-        </div>
         <CardTitle>Verify Your Email</CardTitle>
         <CardDescription>
           Confirm your email address using the link sent to your inbox, or request a new link below.
@@ -789,10 +774,7 @@ export function VerifyEmailCard() {
         </CardContent>
       </form>
       <CardFooter className="text-xs">
-        <Link
-          href="/login"
-          className="cl-focusable font-black tracking-[0.1em] text-[#000000] uppercase underline decoration-2 underline-offset-4 hover:bg-[#FF3000]"
-        >
+        <Link href="/login" className="cl-focusable font-semibold text-[#6C4CF1] hover:underline">
           ← Back to Sign In
         </Link>
       </CardFooter>

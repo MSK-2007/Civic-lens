@@ -77,18 +77,14 @@ export default function ResetPasswordScreen() {
   };
 
   return (
-    <ScreenShell
-      sectionCode="AUTH // 04"
-      title="Set New Password"
-      subtitle="Complete password recovery"
-    >
+    <ScreenShell title="Set New Password" subtitle="Complete password recovery">
       {errorMessage ? <ErrorBanner message={errorMessage} /> : null}
       {successMessage ? <SuccessBanner message={successMessage} /> : null}
       {checking ? (
         <InfoCard title="Checking Session" description="Validating recovery token..." />
       ) : !hasSession ? (
         <InfoCard
-          numberTag="EXPIRED TOKEN"
+          numberTag="Expired Link"
           muted
           title="Recovery Token Missing or Expired"
           description="Request a new password recovery email to obtain a valid recovery session."

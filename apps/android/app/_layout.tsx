@@ -9,8 +9,8 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   return (
     <View style={styles.errorContainer}>
       <View style={styles.errorBox}>
-        <Text style={styles.errorStamp}>CRITICAL // EXCEPTION</Text>
-        <Text style={styles.errorHeading}>CivicLens Mobile Error</Text>
+        <Text style={styles.errorStamp}>Notice</Text>
+        <Text style={styles.errorHeading}>Something went wrong</Text>
         <Text style={styles.errorMessage}>{error.message}</Text>
         <Pressable onPress={retry} style={swissStyles.primaryButton}>
           <Text style={swissStyles.primaryButtonText}>Reload Screen</Text>
@@ -44,37 +44,35 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: 20,
-    backgroundColor: swissPalette.white,
+    backgroundColor: swissPalette.background,
   },
   errorBox: {
     width: '100%',
-    borderWidth: swissGeometry.borderHeavy,
-    borderColor: swissPalette.black,
-    backgroundColor: swissPalette.muted,
+    borderWidth: swissGeometry.borderStandard,
+    borderColor: swissPalette.border,
+    borderRadius: swissGeometry.radiusCard,
+    backgroundColor: swissPalette.surface,
     padding: 20,
     gap: 12,
   },
   errorStamp: {
     alignSelf: 'flex-start',
-    backgroundColor: swissPalette.red,
-    borderWidth: swissGeometry.borderStandard,
-    borderColor: swissPalette.black,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    fontSize: 10,
-    fontWeight: '900',
-    letterSpacing: 1.5,
-    color: swissPalette.black,
+    backgroundColor: swissPalette.softRed,
+    borderRadius: swissGeometry.radiusPill,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#B4232A',
   },
   errorHeading: {
     fontSize: 20,
-    fontWeight: '900',
-    textTransform: 'uppercase',
-    color: swissPalette.black,
+    fontWeight: '800',
+    color: swissPalette.textPrimary,
   },
   errorMessage: {
     fontSize: 13,
     lineHeight: 19,
-    color: swissPalette.black,
+    color: swissPalette.textSecondary,
   },
 });

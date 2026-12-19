@@ -12,8 +12,8 @@ export default async function AdminAuditLogsPage() {
 
   return (
     <CommandShell
-      title="Audit & Governance Logs"
-      subtitle="Immutable trail of escalations, batch assignments, role updates, and access enforcement"
+      title="Security Activity"
+      subtitle="Track complaint escalations, officer assignments, and account permission changes."
       badgeLabel="Administrator"
     >
       <AdminAuditLogsConsole />

@@ -1,19 +1,26 @@
-import type { ReactNode } from 'react';
+import React from 'react';
+import { cn } from '../utils';
 
 export interface EmptyStateProps {
   title: string;
   description: string;
-  action?: ReactNode;
+  action?: React.ReactNode;
+  className?: string;
 }
 
-export function EmptyState({ title, description, action }: EmptyStateProps) {
+export function EmptyState({ title, description, action, className }: EmptyStateProps) {
   return (
-    <div className="swiss-dots flex flex-col items-start justify-center border-2 border-[#000000] bg-[#F2F2F2] p-8 text-left text-[#000000]">
-      <div className="mb-3 border-2 border-[#000000] bg-[#FFFFFF] px-2 py-0.5 font-mono text-[10px] font-black tracking-[0.16em] text-[#000000] uppercase">
-        00 // NO RECORDS
+    <div
+      className={cn(
+        'flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#D4D7E5] bg-white p-10 text-center',
+        className,
+      )}
+    >
+      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-[#EEE9FF] text-lg font-bold text-[#6C4CF1]">
+        —
       </div>
-      <h3 className="text-lg font-black tracking-tight text-[#000000] uppercase">{title}</h3>
-      <p className="mt-1.5 max-w-xl text-sm font-normal text-[#000000]/80">{description}</p>
+      <h3 className="text-base font-bold text-[#20243A]">{title}</h3>
+      <p className="mt-1.5 max-w-md text-sm text-[#73788C]">{description}</p>
       {action ? <div className="mt-5">{action}</div> : null}
     </div>
   );

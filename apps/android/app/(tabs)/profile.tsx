@@ -61,26 +61,26 @@ export default function ProfileScreen() {
       {user ? (
         <>
           <InfoCard
-            numberTag="01 // IDENTITY"
+            numberTag="Identity"
             title={user.fullName}
-            description={`EMAIL: ${user.email}\nROLE: ${role ?? user.role}\nSTATUS: ${user.isActive ? 'ACTIVE' : 'SUSPENDED'}\nCREATED: ${new Date(user.createdAt).toLocaleDateString()}`}
+            description={`Email: ${user.email}\nRole: ${role ?? user.role}\nStatus: ${user.isActive ? 'Active' : 'Suspended'}\nJoined: ${new Date(user.createdAt).toLocaleDateString()}`}
           />
 
           {departmentMemberships.length > 0 ? (
             <InfoCard
-              numberTag="02 // DEPARTMENTS"
+              numberTag="Departments"
               muted
               title="Assigned Departments"
               description={departmentMemberships
                 .map(
                   (m) =>
-                    `${m.departmentName} (${m.departmentCode})${m.isPrimary ? ' [PRIMARY]' : ''}`,
+                    `${m.departmentName} (${m.departmentCode})${m.isPrimary ? ' • Primary' : ''}`,
                 )
                 .join('\n')}
             />
           ) : null}
 
-          <InfoCard numberTag="03 // UPDATE" title="Update Permitted Fields">
+          <InfoCard title="Update Profile">
             <View style={swissStyles.field}>
               <Text style={swissStyles.label}>Full Name</Text>
               <TextInput style={swissStyles.input} value={fullName} onChangeText={setFullName} />

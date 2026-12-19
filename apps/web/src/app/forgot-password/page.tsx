@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Header } from '@civiclens/design-system';
 import { ForgotPasswordForm } from '@/components/AuthForms';
 import { createPrivateRouteMetadata } from '@/lib/seo';
 
@@ -11,30 +10,36 @@ export const metadata: Metadata = createPrivateRouteMetadata(
 
 export default function ForgotPasswordPage() {
   return (
-    <div data-theme="light" className="swiss-grid-pattern min-h-screen bg-[#FFFFFF] text-[#000000]">
-      <Header
-        numberTag="AUTH // 03"
-        title="Password Recovery"
-        subtitle="Dispatch a Time-Limited Recovery Link"
-        actions={
+    <div className="min-h-screen bg-[#F7F8FC] text-[#20243A]">
+      <header className="border-b border-[#E8EAF2] bg-white">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
+          <Link href="/" className="flex items-center gap-2.5">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#6C4CF1] to-[#3985F7] text-sm font-bold text-white shadow-xs">
+              C
+            </span>
+            <span className="text-lg font-bold tracking-tight text-[#20243A]">CivicLens</span>
+          </Link>
           <Link
             href="/login"
-            className="cl-focusable cl-mechanical inline-flex min-h-11 items-center border-2 border-[#000000] bg-[#FFFFFF] px-4 py-2 text-xs font-bold tracking-[0.14em] text-[#000000] uppercase hover:bg-[#000000] hover:text-[#FFFFFF]"
+            className="cl-focusable inline-flex min-h-10 items-center rounded-xl border border-[#E8EAF2] bg-white px-4 py-2 text-sm font-semibold text-[#20243A] transition-colors hover:bg-[#F7F8FC]"
           >
             Back to Sign In
           </Link>
-        }
-      />
+        </div>
+      </header>
+
       <main id="main-content" className="mx-auto max-w-5xl px-5 py-12 sm:px-8">
         <div className="grid gap-8 lg:grid-cols-12">
-          <div className="border-4 border-[#000000] bg-[#F2F2F2] p-6 lg:col-span-5">
-            <span className="border-2 border-[#000000] bg-[#FF3000] px-2 py-0.5 font-mono text-xs font-black uppercase">
-              RECOVERY PROTOCOL
+          <div className="rounded-2xl border border-[#E8EAF2] bg-white p-7 shadow-xs lg:col-span-5">
+            <span className="inline-flex items-center rounded-full bg-[#EEE9FF] px-3 py-1 text-xs font-semibold text-[#6C4CF1]">
+              Password Recovery
             </span>
-            <h2 className="swiss-h2 mt-4">Credential Dispatch.</h2>
-            <p className="mt-3 text-sm font-medium text-[#000000]/80">
-              Enter your registered email address to request a time-limited Supabase password
-              recovery token.
+            <h1 className="mt-4 text-2xl font-bold tracking-tight text-[#20243A]">
+              Reset your password
+            </h1>
+            <p className="mt-3 text-sm leading-relaxed text-[#73788C]">
+              Enter your registered email address and we&apos;ll send you a secure, time-limited
+              link to choose a new password.
             </p>
           </div>
           <div className="lg:col-span-7">

@@ -41,67 +41,58 @@ export default async function CitizenPortalPage() {
   const resolvedCount = resolvedRes.count ?? 0;
 
   return (
-    <CitizenShell
-      title="Citizen Portal"
-      subtitle={`${session.user.fullName} • ROLE: ${session.user.role}`}
-    >
+    <CitizenShell title="Citizen Portal" subtitle={`Welcome back, ${session.user.fullName}`}>
       <div className="mx-auto max-w-6xl space-y-8">
         <SectionHeader
-          number="01"
-          title="Issue Reporting & Case Summary"
-          subtitle="Verified Supabase citizen session backed by private evidence storage and audit timelines."
-          action={<Badge variant="success">Authenticated</Badge>}
+          title="Your Civic Reports"
+          subtitle="Track your submitted issues, upload evidence, and follow municipal updates."
+          action={<Badge variant="success">Verified Account</Badge>}
         />
 
-        {/* Asymmetric 8 / 4 Citizen Overview */}
         <div className="grid gap-6 lg:grid-cols-12">
           <div className="lg:col-span-8">
-            <Card pattern="grid">
+            <Card>
               <CardHeader>
-                <CardTitle>Submitted Grievance Telemetry</CardTitle>
+                <CardTitle>Complaint Summary</CardTitle>
                 <CardDescription>
-                  Live database counts scoped exclusively to your verified reporter account.
+                  Live summary of complaints submitted from your account.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="grid gap-4 sm:grid-cols-3">
-                  <div className="border-2 border-[#000000] bg-[#FFFFFF] p-4">
-                    <div className="swiss-label text-[#000000]/75">Total Submitted</div>
-                    <div className="swiss-stat mt-2 text-[#000000]">{totalCount}</div>
+                  <div className="rounded-xl border border-[#E8EAF2] bg-[#F7F8FC] p-4">
+                    <div className="text-xs font-semibold text-[#73788C]">Total Submitted</div>
+                    <div className="cl-stat mt-1.5 text-[#20243A]">{totalCount}</div>
                   </div>
-                  <div className="border-2 border-[#000000] bg-[#FF3000] p-4">
-                    <div className="swiss-label text-[#000000]">Active / Open</div>
-                    <div className="swiss-stat mt-2 text-[#000000]">{openCount}</div>
+                  <div className="rounded-xl border border-[#D9cffc] bg-[#EEE9FF] p-4">
+                    <div className="text-xs font-semibold text-[#6C4CF1]">Active / Open</div>
+                    <div className="cl-stat mt-1.5 text-[#6C4CF1]">{openCount}</div>
                   </div>
-                  <div className="border-2 border-[#000000] bg-[#000000] p-4 text-[#FFFFFF]">
-                    <div className="font-mono text-xs font-bold tracking-[0.14em] text-[#FFFFFF]/80 uppercase">
-                      Resolved
-                    </div>
-                    <div className="swiss-stat mt-2 text-[#FFFFFF]">{resolvedCount}</div>
+                  <div className="rounded-xl border border-[#BFEBD9] bg-[#E6F8F1] p-4">
+                    <div className="text-xs font-semibold text-[#147A59]">Resolved</div>
+                    <div className="cl-stat mt-1.5 text-[#147A59]">{resolvedCount}</div>
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-3 border-t-2 border-[#000000] pt-5 sm:flex-row sm:flex-wrap">
+                <div className="flex flex-col gap-3 border-t border-[#E8EAF2] pt-5 sm:flex-row sm:flex-wrap">
                   <Link
                     href="/citizen/complaints/new"
-                    className="group cl-focusable cl-mechanical inline-flex min-h-11 items-center justify-between gap-3 border-2 border-[#000000] bg-[#000000] px-5 py-2.5 text-xs font-black tracking-[0.14em] text-[#FFFFFF] uppercase hover:bg-[#FF3000] hover:text-[#000000]"
+                    className="cl-focusable inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#6C4CF1] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#5B3CE0]"
                   >
-                    <span>Report New Civic Issue</span>
-                    <span aria-hidden="true" className="cl-rotate-plus font-mono text-base">
-                      +
-                    </span>
+                    <span>Report New Issue</span>
+                    <span aria-hidden="true">+</span>
                   </Link>
                   <Link
                     href="/citizen/complaints"
-                    className="cl-focusable cl-mechanical inline-flex min-h-11 items-center justify-center border-2 border-[#000000] bg-[#FFFFFF] px-5 py-2.5 text-xs font-bold tracking-[0.14em] text-[#000000] uppercase hover:bg-[#000000] hover:text-[#FFFFFF]"
+                    className="cl-focusable inline-flex min-h-11 items-center justify-center rounded-xl border border-[#E8EAF2] bg-white px-5 py-2.5 text-sm font-semibold text-[#20243A] transition-colors hover:bg-[#F7F8FC]"
                   >
                     View My Complaints →
                   </Link>
                   <Link
                     href="/profile"
-                    className="cl-focusable cl-mechanical inline-flex min-h-11 items-center justify-center border-2 border-[#000000] bg-[#F2F2F2] px-5 py-2.5 text-xs font-bold tracking-[0.14em] text-[#000000] uppercase hover:bg-[#FF3000]"
+                    className="cl-focusable inline-flex min-h-11 items-center justify-center rounded-xl bg-[#F7F8FC] px-5 py-2.5 text-sm font-semibold text-[#20243A] transition-colors hover:bg-[#EEE9FF] hover:text-[#6C4CF1]"
                   >
-                    Manage My Profile
+                    Manage Profile
                   </Link>
                 </div>
               </CardContent>
@@ -109,28 +100,24 @@ export default async function CitizenPortalPage() {
           </div>
 
           <div className="lg:col-span-4">
-            <Card pattern="diagonal" muted className="h-full">
+            <Card className="h-full">
               <CardHeader>
-                <CardTitle>02 // Intake Protocol</CardTitle>
-                <CardDescription>Submission guarantees & SLA rules</CardDescription>
+                <CardTitle>How Reporting Works</CardTitle>
+                <CardDescription>Simple, transparent tracking</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-3 bg-[#FFFFFF] text-xs font-medium leading-relaxed">
-                <div className="border-2 border-[#000000] bg-[#F2F2F2] p-3">
-                  <div className="font-mono text-[10px] font-black tracking-[0.14em] uppercase">
-                    STEP 01 — REFERENCE ID
-                  </div>
-                  <p className="mt-1">
-                    Each submission generates a deterministic reference code and assigns a target
-                    department SLA deadline.
+              <CardContent className="space-y-3 text-xs leading-relaxed">
+                <div className="rounded-xl border border-[#E8EAF2] bg-[#F7F8FC] p-3.5">
+                  <div className="font-semibold text-[#6C4CF1]">1. Unique Reference Number</div>
+                  <p className="mt-1 text-[#73788C]">
+                    Every report receives a unique reference code and a target department SLA
+                    deadline.
                   </p>
                 </div>
-                <div className="border-2 border-[#000000] bg-[#F2F2F2] p-3">
-                  <div className="font-mono text-[10px] font-black tracking-[0.14em] uppercase">
-                    STEP 02 — EVIDENCE STORAGE
-                  </div>
-                  <p className="mt-1">
-                    Photos and PDFs are stored privately with signed access scoped strictly to you
-                    and authorized department staff.
+                <div className="rounded-xl border border-[#E8EAF2] bg-[#F7F8FC] p-3.5">
+                  <div className="font-semibold text-[#6C4CF1]">2. Private Evidence Storage</div>
+                  <p className="mt-1 text-[#73788C]">
+                    Photos and PDFs are stored privately and shared only with you and authorized
+                    department staff.
                   </p>
                 </div>
               </CardContent>
@@ -138,33 +125,29 @@ export default async function CitizenPortalPage() {
           </div>
         </div>
 
-        {/* Supported Departments */}
         <section className="space-y-4">
           <SectionHeader
-            number="02"
-            title="Municipal Department Routing"
-            subtitle="Complaints submitted here route directly to one of six municipal jurisdictions."
+            title="Supported City Departments"
+            subtitle="Complaints are routed directly to the responsible municipal department."
           />
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {DEPARTMENT_SEED_DATA.map((dept, index) => (
+            {DEPARTMENT_SEED_DATA.map((dept) => (
               <div
                 key={dept.id}
-                className="flex flex-col justify-between border-2 border-[#000000] bg-[#FFFFFF] p-4"
+                className="flex flex-col justify-between rounded-2xl border border-[#E8EAF2] bg-white p-5 shadow-xs"
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2 border-b-2 border-[#000000] pb-2">
-                    <span className="font-mono text-xs font-black uppercase">
-                      {`${String(index + 1).padStart(2, '0')} // ${dept.code}`}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="rounded-full bg-[#EEE9FF] px-2.5 py-0.5 text-xs font-semibold text-[#6C4CF1]">
+                      {dept.code}
                     </span>
-                    <span className="border border-[#000000] bg-[#FF3000] px-2 py-0.5 font-mono text-[11px] font-black text-[#000000]">
-                      {dept.slaTargetHours}H SLA
+                    <span className="rounded-full bg-[#F7F8FC] px-2.5 py-0.5 text-xs font-semibold text-[#73788C]">
+                      {dept.slaTargetHours}h SLA
                     </span>
                   </div>
-                  <div className="mt-2.5 text-sm font-black tracking-tight uppercase">
-                    {dept.name}
-                  </div>
-                  <p className="mt-1 text-xs font-normal text-[#000000]/80">{dept.description}</p>
+                  <div className="mt-3 text-base font-bold text-[#20243A]">{dept.name}</div>
+                  <p className="mt-1 text-xs leading-relaxed text-[#73788C]">{dept.description}</p>
                 </div>
               </div>
             ))}

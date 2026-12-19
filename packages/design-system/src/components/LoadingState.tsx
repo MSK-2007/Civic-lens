@@ -1,24 +1,30 @@
+import React from 'react';
+import { cn } from '../utils';
+
 export interface LoadingStateProps {
   label?: string;
   description?: string;
+  className?: string;
 }
 
-export function LoadingState({ label = 'Loading...', description }: LoadingStateProps) {
+export function LoadingState({ label = 'Loading...', description, className }: LoadingStateProps) {
   return (
     <div
       role="status"
       aria-live="polite"
-      className="swiss-grid-pattern flex flex-col items-start justify-center border-2 border-[#000000] bg-[#F2F2F2] p-6 text-left text-[#000000]"
+      className={cn(
+        'flex items-center gap-3 rounded-2xl border border-[#E8EAF2] bg-white px-5 py-4 text-sm font-medium text-[#73788C] shadow-xs',
+        className,
+      )}
     >
-      <div className="mb-3 flex items-center gap-2" aria-hidden="true">
-        <span className="h-3.5 w-3.5 border-2 border-[#000000] bg-[#000000]" />
-        <span className="h-3.5 w-3.5 border-2 border-[#000000] bg-[#FF3000]" />
-        <span className="h-3.5 w-3.5 border-2 border-[#000000] bg-[#FFFFFF]" />
+      <span
+        className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-[#6C4CF1] border-t-transparent"
+        aria-hidden="true"
+      />
+      <div>
+        <p className="font-semibold text-[#20243A]">{label}</p>
+        {description ? <p className="text-xs text-[#73788C]">{description}</p> : null}
       </div>
-      <p className="text-xs font-extrabold tracking-[0.14em] text-[#000000] uppercase">{label}</p>
-      {description ? (
-        <p className="mt-1 text-xs font-medium text-[#000000]/75">{description}</p>
-      ) : null}
     </div>
   );
 }

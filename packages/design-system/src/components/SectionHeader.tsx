@@ -1,37 +1,24 @@
-import type { ReactNode } from 'react';
-import { cn } from '../utils/cn.js';
+import React from 'react';
+import { cn } from '../utils';
 
 export interface SectionHeaderProps {
-  number: string;
+  number?: string;
   title: string;
   subtitle?: string;
-  action?: ReactNode;
+  action?: React.ReactNode;
   className?: string;
 }
 
-export function SectionHeader({ number, title, subtitle, action, className }: SectionHeaderProps) {
+export function SectionHeader({ title, subtitle, action, className }: SectionHeaderProps) {
   return (
     <div
-      className={cn(
-        'flex flex-wrap items-end justify-between gap-4 border-b-4 border-[#000000] pb-3 text-left',
-        className,
-      )}
+      className={cn('flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between', className)}
     >
-      <div>
-        <div className="flex items-center gap-2.5">
-          <span className="border-2 border-[#000000] bg-[#FF3000] px-2 py-0.5 font-mono text-xs font-black tracking-[0.14em] text-[#000000] uppercase">
-            {number}
-          </span>
-          <span className="text-[11px] font-bold tracking-[0.18em] text-[#000000]/75 uppercase">
-            OPERATIONAL SECTION
-          </span>
-        </div>
-        <h2 className="mt-2 text-2xl font-black tracking-tight text-[#000000] uppercase sm:text-3xl">
-          {title}
-        </h2>
-        {subtitle ? <p className="mt-1 text-sm font-medium text-[#000000]/75">{subtitle}</p> : null}
+      <div className="space-y-1">
+        <h2 className="text-lg font-bold tracking-tight text-[#20243A] sm:text-xl">{title}</h2>
+        {subtitle ? <p className="text-sm text-[#73788C]">{subtitle}</p> : null}
       </div>
-      {action ? <div className="flex flex-wrap items-center gap-2">{action}</div> : null}
+      {action ? <div className="shrink-0">{action}</div> : null}
     </div>
   );
 }

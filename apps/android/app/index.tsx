@@ -10,25 +10,21 @@ export default function WelcomeScreen() {
   const { initializing, user, role, authNotice } = useAuth();
 
   return (
-    <ScreenShell
-      sectionCode="MOBILE // 00"
-      title="CivicLens"
-      subtitle="Public Issue Prioritization & Municipal SLA Operations"
-    >
+    <ScreenShell title="CivicLens" subtitle="Report civic issues and track their resolution">
       {authNotice ? <ErrorBanner message={authNotice} /> : null}
 
       <InfoCard
-        numberTag="01 // ENTRY"
-        title="Citizen & Operations Portal"
-        description="Authenticate with Supabase Auth, capture GPS coordinates, attach photo/PDF evidence, and track departmental SLAs."
+        numberTag="Welcome"
+        title="Citizen Portal"
+        description="Sign in to report issues with GPS coordinates, attach photos or documents, and track updates."
       >
         {initializing ? (
-          <ActivityIndicator size="small" color={swissPalette.red} />
+          <ActivityIndicator size="small" color={swissPalette.primary} />
         ) : user ? (
           <View style={styles.actions}>
             <View style={styles.signedInBanner}>
               <Text style={styles.signedInText}>
-                AUTHENTICATED: {user.fullName} ({role})
+                Signed in as {user.fullName} ({role})
               </Text>
             </View>
             <Link href="/(tabs)" asChild>
@@ -54,9 +50,9 @@ export default function WelcomeScreen() {
       </InfoCard>
 
       <InfoCard
-        numberTag="02 // TELEMETRY"
+        numberTag="Connection"
         muted
-        title="Environment Readiness"
+        title="Environment Status"
         description={
           envStatus.configured
             ? `TARGET API: ${envStatus.env.EXPO_PUBLIC_API_URL}`
@@ -74,15 +70,14 @@ const styles = StyleSheet.create({
   },
   signedInBanner: {
     borderWidth: swissGeometry.borderStandard,
-    borderColor: swissPalette.black,
-    backgroundColor: swissPalette.muted,
-    padding: 10,
+    borderColor: '#D9CFFC',
+    borderRadius: 12,
+    backgroundColor: swissPalette.softPurple,
+    padding: 12,
   },
   signedInText: {
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-    color: swissPalette.black,
+    fontSize: 13,
+    fontWeight: '600',
+    color: swissPalette.primary,
   },
 });

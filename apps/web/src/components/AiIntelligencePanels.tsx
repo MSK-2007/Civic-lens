@@ -140,13 +140,13 @@ export function CitizenAiPrecheckPanel({
   };
 
   return (
-    <div className="swiss-grid-pattern space-y-3 border-2 border-[#000000] bg-[#FFFFFF] p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#000000] pb-2">
+    <div className="space-y-3 rounded-2xl border border-[#E8EAF2] bg-[#F7F8FC] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8EAF2] pb-3">
         <div>
-          <div className="font-mono text-xs font-black tracking-[0.12em] text-[#000000] uppercase">
-            AI Triage & Semantic Pre-Check (Optional Advisory)
+          <div className="text-sm font-bold text-[#20243A]">
+            AI Triage & Semantic Pre-Check (Optional)
           </div>
-          <div className="text-xs font-medium text-[#000000]/80">
+          <div className="text-xs text-[#73788C]">
             AI suggestions help confirm department routing and detect prior reports you filed. You
             can submit even if AI is unavailable.
           </div>
@@ -166,17 +166,17 @@ export function CitizenAiPrecheckPanel({
       {unavailableMsg ? (
         <div
           role="status"
-          className="border-2 border-[#000000] border-l-8 border-l-[#FF3000] bg-[#F2F2F2] p-3 text-xs font-semibold text-[#000000]"
+          className="rounded-xl border border-[#F3D7A5] bg-[#FFF3DF] p-3 text-xs font-medium text-[#A66300]"
         >
-          AI NOTICE: {unavailableMsg} Your complaint submission remains fully active below.
+          AI Notice: {unavailableMsg} Your complaint submission remains fully active below.
         </div>
       ) : null}
 
       {classification ? (
-        <div className="space-y-3 border-2 border-[#000000] bg-[#F2F2F2] p-3.5 text-xs">
+        <div className="space-y-3 rounded-xl border border-[#E8EAF2] bg-white p-3.5 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="info">AI SUGGESTION (NON-AUTHORITATIVE)</Badge>
+              <Badge variant="purple">AI Suggestion</Badge>
               <Badge variant="neutral">{classification.suggestedDepartmentCode}</Badge>
               <Badge
                 variant={classification.suggestedPriority === 'Critical' ? 'urgent' : 'neutral'}
@@ -184,17 +184,17 @@ export function CitizenAiPrecheckPanel({
                 Suggested Priority: {classification.suggestedPriority}
               </Badge>
             </div>
-            <span className="font-mono text-[11px] font-bold text-[#000000]/80">
-              {classification.modelId} • Confidence: {classification.confidenceLabel.toUpperCase()}{' '}
-              ({Math.round(classification.confidence * 100)}%)
+            <span className="font-mono text-[11px] font-semibold text-[#73788C]">
+              {classification.modelId} • Confidence: {classification.confidenceLabel} (
+              {Math.round(classification.confidence * 100)}%)
             </span>
           </div>
 
-          <p className="font-medium text-[#000000]">{classification.explanation}</p>
-          <p className="font-mono text-[11px] text-[#000000]/75">{classification.confidenceNote}</p>
+          <p className="font-medium text-[#20243A]">{classification.explanation}</p>
+          <p className="text-[11px] text-[#73788C]">{classification.confidenceNote}</p>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#000000]/20 pt-2">
-            <span>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E8EAF2] pt-2.5">
+            <span className="text-[#20243A]">
               Recommended Department: <strong>{classification.suggestedDepartmentName}</strong>
             </span>
             {classification.suggestedCategory !== currentCategory ? (
@@ -213,29 +213,31 @@ export function CitizenAiPrecheckPanel({
       ) : null}
 
       {duplicates.length > 0 ? (
-        <div className="space-y-2 border-2 border-[#000000] bg-[#FF3000]/10 p-3 text-xs">
-          <div className="font-mono font-black tracking-[0.08em] text-[#000000] uppercase">
+        <div className="space-y-2 rounded-xl border border-[#F3D7A5] bg-[#FFF3DF]/60 p-3 text-xs">
+          <div className="font-bold text-[#A66300]">
             Potential Semantic Overlap Found ({duplicates.length}) — Not Auto-Merged
           </div>
           {duplicates.map((match) => (
             <div
               key={match.complaintId}
-              className="flex flex-col gap-1 border border-[#000000] bg-[#FFFFFF] p-2.5 sm:flex-row sm:items-center sm:justify-between"
+              className="flex flex-col gap-1 rounded-xl border border-[#E8EAF2] bg-white p-3 sm:flex-row sm:items-center sm:justify-between"
             >
               <div>
-                <div className="flex flex-wrap items-center gap-2 font-bold">
+                <div className="flex flex-wrap items-center gap-2 font-semibold">
                   <Badge variant="warning">{formatRelLabel(match.relationshipKind)}</Badge>
-                  <span>{match.referenceNumber}</span>
-                  <span>{(match.similarityScore * 100).toFixed(1)}% semantic similarity</span>
+                  <span className="text-[#20243A]">{match.referenceNumber}</span>
+                  <span className="text-[#73788C]">
+                    {(match.similarityScore * 100).toFixed(1)}% semantic similarity
+                  </span>
                   <Badge variant="neutral">{match.status}</Badge>
                 </div>
-                <div className="mt-1 font-medium text-[#000000]">{match.title}</div>
-                <div className="text-[11px] text-[#000000]/75">{match.explanation}</div>
+                <div className="mt-1 font-medium text-[#20243A]">{match.title}</div>
+                <div className="text-[11px] text-[#73788C]">{match.explanation}</div>
               </div>
               {match.detailHref ? (
                 <Link
                   href={match.detailHref}
-                  className="font-mono text-[11px] font-black uppercase underline"
+                  className="text-xs font-semibold text-[#6C4CF1] hover:underline"
                 >
                   Inspect →
                 </Link>
@@ -466,8 +468,8 @@ export function ComplaintAiTriagePanel({
       </CardHeader>
       <CardContent className="space-y-4">
         {aiStatus && (!aiStatus.configured || !aiStatus.embeddingCompatible) ? (
-          <div className="border-2 border-[#000000] border-l-8 border-l-[#FF3000] bg-[#F2F2F2] p-3 text-xs font-bold text-[#000000]">
-            AI CONFIGURATION NOTICE: {aiStatus.message}
+          <div className="rounded-xl border border-[#F3D7A5] bg-[#FFF3DF] p-3 text-xs font-semibold text-[#A66300]">
+            AI Configuration Notice: {aiStatus.message}
           </div>
         ) : null}
 
@@ -475,14 +477,14 @@ export function ComplaintAiTriagePanel({
         {panelSuccess ? (
           <div
             role="status"
-            className="border-2 border-[#000000] border-l-8 border-l-[#000000] bg-[#F2F2F2] p-3 text-xs font-bold text-[#000000]"
+            className="rounded-xl border border-[#BFEBD9] bg-[#E6F8F1] p-3 text-xs font-semibold text-[#147A59]"
           >
             {panelSuccess}
           </div>
         ) : null}
 
         {canManageAi ? (
-          <div className="flex flex-wrap items-center gap-2 border-b-2 border-[#000000] pb-3">
+          <div className="flex flex-wrap items-center gap-2 border-b border-[#E8EAF2] pb-3">
             <Button
               type="button"
               size="sm"
@@ -506,14 +508,14 @@ export function ComplaintAiTriagePanel({
         ) : null}
 
         {livePriorityPreview ? (
-          <div className="border-2 border-[#000000] bg-[#F2F2F2] p-3 text-xs">
-            <div className="font-mono font-black uppercase">
+          <div className="rounded-xl border border-[#E8EAF2] bg-[#F7F8FC] p-3.5 text-xs">
+            <div className="font-bold text-[#20243A]">
               Latest Priority Preview: {livePriorityPreview.suggestedPriority} (Score{' '}
               {livePriorityPreview.priorityScore}/100 • {livePriorityPreview.confidenceLabel})
             </div>
-            <p className="mt-1">{livePriorityPreview.explanation}</p>
+            <p className="mt-1 text-[#73788C]">{livePriorityPreview.explanation}</p>
             {livePriorityPreview.supportingEvidence.length > 0 ? (
-              <div className="mt-2 font-mono text-[11px]">
+              <div className="mt-2 font-mono text-[11px] text-[#73788C]">
                 Evidence cited: {livePriorityPreview.supportingEvidence.join(' | ')}
               </div>
             ) : null}
@@ -537,9 +539,9 @@ export function ComplaintAiTriagePanel({
               return (
                 <div
                   key={rec.id}
-                  className="space-y-3 border-2 border-[#000000] bg-[#FFFFFF] p-4 text-xs"
+                  className="space-y-3 rounded-xl border border-[#E8EAF2] bg-white p-4 text-xs"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#000000]/20 pb-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8EAF2] pb-2.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge variant="info">
                         AI {rec.recommendationType.toUpperCase()} SUGGESTION
@@ -567,19 +569,19 @@ export function ComplaintAiTriagePanel({
                         REVIEW: {rec.reviewStatus.toUpperCase()}
                       </Badge>
                     </div>
-                    <span className="font-mono text-[11px] font-bold text-[#000000]/75">
+                    <span className="font-mono text-[11px] font-medium text-[#73788C]">
                       {rec.modelIdentifier} • {formatDateTime(rec.createdAt)}
                     </span>
                   </div>
 
                   {rec.status === 'failed' ? (
-                    <div className="border-2 border-[#000000] bg-[#FF3000] p-2 font-bold text-[#000000]">
-                      PROCESSING FAILED: {rec.errorMessage || rec.explanation}
+                    <div className="rounded-xl border border-[#F5C2C4] bg-[#FEECEC] p-2.5 font-semibold text-[#B4232A]">
+                      Processing Failed: {rec.errorMessage || rec.explanation}
                     </div>
                   ) : (
                     <>
-                      <p className="leading-relaxed text-[#000000]">{rec.explanation}</p>
-                      <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-[#000000]/80">
+                      <p className="leading-relaxed text-[#20243A]">{rec.explanation}</p>
+                      <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-[#73788C]">
                         <span>
                           Confidence:{' '}
                           {rec.confidenceLabel ? rec.confidenceLabel.toUpperCase() : 'UNRATED'}
@@ -595,14 +597,14 @@ export function ComplaintAiTriagePanel({
                   )}
 
                   {rec.overrideReason ? (
-                    <div className="border-l-4 border-[#000000] bg-[#F2F2F2] px-3 py-2 font-medium">
+                    <div className="rounded-lg border-l-4 border-[#6C4CF1] bg-[#EEE9FF]/50 px-3 py-2 font-medium text-[#20243A]">
                       Reviewer Decision Note ({formatDateTime(rec.reviewedAt)}):{' '}
                       {rec.overrideReason}
                     </div>
                   ) : null}
 
                   {canManageAi ? (
-                    <div className="space-y-3 border-t-2 border-[#000000] bg-[#F2F2F2] p-3">
+                    <div className="space-y-3 rounded-xl border border-[#E8EAF2] bg-[#F7F8FC] p-3">
                       <div className="grid gap-3 sm:grid-cols-2">
                         <Input
                           label="Human Review / Override Reason (min 5 chars to reject/override)"
@@ -636,7 +638,7 @@ export function ComplaintAiTriagePanel({
                                 [rec.id]: e.target.checked,
                               }))
                             }
-                            className="h-4 w-4 border-2 border-[#000000] accent-[#FF3000]"
+                            className="h-4 w-4 rounded border border-[#D4D7E5] accent-[#6C4CF1]"
                           />
                           Explicitly apply chosen priority to complaint (creates audited timeline +
                           admin log)
@@ -691,36 +693,40 @@ export function ComplaintAiTriagePanel({
         )}
 
         {relatedMatches.length > 0 ? (
-          <div className="space-y-2 border-2 border-[#000000] bg-[#F2F2F2] p-3 text-xs">
-            <div className="font-mono font-black tracking-[0.08em] uppercase">
+          <div className="space-y-2 rounded-xl border border-[#E8EAF2] bg-[#F7F8FC] p-3.5 text-xs">
+            <div className="font-bold text-[#20243A]">
               Authorized Semantic Similarity Matches ({relatedMatches.length})
             </div>
             {relatedMatches.map((m) => (
               <div
                 key={m.complaintId}
-                className="flex flex-col gap-2 border-2 border-[#000000] bg-[#FFFFFF] p-3 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-2 rounded-xl border border-[#E8EAF2] bg-white p-3 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div>
-                  <div className="flex flex-wrap items-center gap-2 font-bold">
+                  <div className="flex flex-wrap items-center gap-2 font-semibold">
                     <Badge
                       variant={m.relationshipKind === 'potential_duplicate' ? 'urgent' : 'info'}
                     >
                       {formatRelLabel(m.relationshipKind)}
                     </Badge>
                     <span>{m.referenceNumber}</span>
-                    <span>{(m.similarityScore * 100).toFixed(1)}% cosine similarity</span>
-                    {m.distanceMeters !== null ? <span>• {m.distanceMeters}m away</span> : null}
+                    <span className="text-[#73788C]">
+                      {(m.similarityScore * 100).toFixed(1)}% cosine similarity
+                    </span>
+                    {m.distanceMeters !== null ? (
+                      <span className="text-[#73788C]">• {m.distanceMeters}m away</span>
+                    ) : null}
                     <Badge variant="neutral">{m.departmentCode}</Badge>
                     <Badge variant="neutral">{m.status}</Badge>
                   </div>
-                  <div className="mt-1 font-bold">{m.title}</div>
-                  <div className="text-[11px] text-[#000000]/80">{m.explanation}</div>
+                  <div className="mt-1 font-bold text-[#20243A]">{m.title}</div>
+                  <div className="text-[11px] text-[#73788C]">{m.explanation}</div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {m.detailHref ? (
                     <Link
                       href={m.detailHref}
-                      className="inline-flex min-h-9 items-center border-2 border-[#000000] px-2.5 font-mono text-[11px] font-black uppercase hover:bg-[#000000] hover:text-[#FFFFFF]"
+                      className="inline-flex min-h-9 items-center rounded-lg border border-[#E8EAF2] px-3 text-xs font-semibold text-[#20243A] transition-colors hover:bg-[#EEE9FF] hover:text-[#6C4CF1]"
                     >
                       Open →
                     </Link>
@@ -753,8 +759,8 @@ export function ComplaintAiTriagePanel({
         ) : null}
 
         {canManageAi && relationships.length > 0 ? (
-          <div className="space-y-2 border-t-2 border-[#000000] pt-3 text-xs">
-            <div className="font-mono font-black uppercase">
+          <div className="space-y-2 border-t border-[#E8EAF2] pt-3 text-xs">
+            <div className="font-bold text-[#20243A]">
               Recorded Complaint Relationships ({relationships.length})
             </div>
             {relationships.map((rel) => {
@@ -769,16 +775,16 @@ export function ComplaintAiTriagePanel({
               return (
                 <div
                   key={rel.id}
-                  className="flex flex-wrap items-center justify-between gap-2 border border-[#000000] bg-[#F2F2F2] p-2.5"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E8EAF2] bg-[#F7F8FC] p-3"
                 >
                   <div>
                     <Badge variant="info">{formatRelLabel(rel.relationshipKind)}</Badge>{' '}
-                    <Badge variant="neutral">{rel.reviewStatus.toUpperCase()}</Badge>{' '}
-                    <span className="ml-1 font-medium">{rel.explanation}</span>
+                    <Badge variant="neutral">{rel.reviewStatus}</Badge>{' '}
+                    <span className="ml-1 font-medium text-[#20243A]">{rel.explanation}</span>
                   </div>
                   <Link
                     href={href}
-                    className="font-mono text-[11px] font-black uppercase underline"
+                    className="text-xs font-semibold text-[#6C4CF1] hover:underline"
                   >
                     View Linked Complaint →
                   </Link>

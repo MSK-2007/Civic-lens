@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Header } from '@civiclens/design-system';
 import { RegisterForm } from '@/components/AuthForms';
 import { createPrivateRouteMetadata } from '@/lib/seo';
 
@@ -11,47 +10,49 @@ export const metadata: Metadata = createPrivateRouteMetadata(
 
 export default function RegisterPage() {
   return (
-    <div data-theme="light" className="swiss-dots min-h-screen bg-[#FFFFFF] text-[#000000]">
-      <Header
-        numberTag="AUTH // 02"
-        title="Citizen Registration"
-        subtitle="Provision a Verified Citizen Account"
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
+    <div className="min-h-screen bg-[#F7F8FC] text-[#20243A]">
+      <header className="border-b border-[#E8EAF2] bg-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
+          <Link href="/" className="flex items-center gap-2.5">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#6C4CF1] to-[#3985F7] text-sm font-bold text-white shadow-xs">
+              C
+            </span>
+            <span className="text-lg font-bold tracking-tight text-[#20243A]">CivicLens</span>
+          </Link>
+          <div className="flex items-center gap-2.5">
             <Link
               href="/login"
-              className="cl-focusable cl-mechanical inline-flex min-h-11 items-center border-2 border-[#000000] bg-[#000000] px-4 py-2 text-xs font-bold tracking-[0.14em] text-[#FFFFFF] uppercase hover:bg-[#FF3000] hover:text-[#000000]"
+              className="cl-focusable inline-flex min-h-10 items-center rounded-xl bg-[#EEE9FF] px-4 py-2 text-sm font-semibold text-[#6C4CF1] transition-colors hover:bg-[#E2D9FF]"
             >
               Sign In
             </Link>
             <Link
               href="/"
-              className="cl-focusable cl-mechanical inline-flex min-h-11 items-center border-2 border-[#000000] bg-[#F2F2F2] px-4 py-2 text-xs font-bold tracking-[0.14em] text-[#000000] uppercase hover:bg-[#FF3000]"
+              className="cl-focusable inline-flex min-h-10 items-center rounded-xl border border-[#E8EAF2] bg-white px-4 py-2 text-sm font-semibold text-[#20243A] transition-colors hover:bg-[#F7F8FC]"
             >
-              Directory →
+              Home
             </Link>
           </div>
-        }
-      />
+        </div>
+      </header>
+
       <main id="main-content" className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
         <div className="grid gap-8 lg:grid-cols-12">
-          <aside className="flex flex-col justify-between gap-6 border-4 border-[#000000] bg-[#F2F2F2] p-6 text-[#000000] lg:col-span-5">
+          <aside className="flex flex-col justify-between gap-6 rounded-2xl bg-gradient-to-br from-[#6C4CF1] to-[#3985F7] p-8 text-white shadow-sm lg:col-span-5">
             <div>
-              <div className="inline-block border-2 border-[#000000] bg-[#FF3000] px-2.5 py-1 font-mono text-xs font-black tracking-[0.16em] text-[#000000] uppercase">
-                INTAKE // PUBLIC CITIZEN
-              </div>
-              <h2 className="mt-6 text-3xl leading-[0.98] font-black tracking-tight text-[#000000] uppercase sm:text-4xl">
-                Citizen Identity Intake.
-              </h2>
-              <p className="mt-4 text-sm font-medium leading-relaxed text-[#000000]/80">
-                Public registration strictly creates an unprivileged{' '}
-                <code className="font-mono font-bold">citizen</code> profile via immutable database
-                triggers. Department officer assignments and administrative privileges are granted
-                separately through governance audit workflows.
+              <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white">
+                Citizen Account
+              </span>
+              <h1 className="mt-5 text-3xl font-bold tracking-tight sm:text-4xl">
+                Create your CivicLens account
+              </h1>
+              <p className="mt-4 text-sm leading-relaxed text-white/85">
+                Register to report neighborhood issues, attach photos, and follow real-time
+                resolution updates from city departments.
               </p>
             </div>
-            <div className="border-2 border-[#000000] bg-[#FFFFFF] p-4 font-mono text-xs uppercase">
-              REQUIREMENTS: EMAIL VERIFICATION REQUIRED BEFORE ISSUE SUBMISSION.
+            <div className="rounded-xl bg-white/10 p-4 text-xs leading-relaxed text-white/90">
+              Email verification is required before submitting new complaints.
             </div>
           </aside>
 
